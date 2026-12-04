@@ -17,10 +17,19 @@ export const ImageRow = Node.create({
     direction: { default: 'row', parseHTML: el => direction(el.dataset.newsImageLayout) },
     alignment: { default: 'center', parseHTML: el => alignment(el.dataset.newsAlign) },
     wrap: { default: false, parseHTML: el => el.dataset.newsWrap === 'true' },
-    widthPercent: { default: 100, parseHTML: el => percent(el.dataset.newsWidth) }
+    widthPercent: { default: 100, parseHTML: el => percent(el.dataset.newsWidth) },
+    cover: { default: false, parseHTML: el => el.dataset.newsCover === 'true' }
   }; },
   parseHTML() { return [{ tag: 'div[data-news-image-layout]' }, { tag: 'div[data-news-image-row]' }]; },
-  renderHTML({ node }) { return ['div', { ...layoutAttributes(node.attrs), 'data-news-align': alignment(node.attrs.alignment), 'data-news-wrap': !!node.attrs.wrap, 'data-news-width': percent(node.attrs.widthPercent) }, 0]; },
+  renderHTML({ node }) {
+    return ['div', {
+      ...layoutAttributes(node.attrs),
+      'data-news-align': alignment(node.attrs.alignment),
+      'data-news-wrap': !!node.attrs.wrap,
+      'data-news-width': percent(node.attrs.widthPercent),
+      'data-news-cover': !!node.attrs.cover
+    }, 0];
+  },
   addNodeView() { return layoutView; }
 });
 
@@ -38,7 +47,9 @@ function findPath(doc, target, path = []) {
   for (let i = 0; i < (doc.content || []).length; i++) { const found = findPath(doc.content[i], target, [...path, i]); if (found) return found; }
   return null;
 }
-function singleImage(attrs, imageAttrs) { return { ...imageAttrs, widthPercent: percent(attrs?.widthPercent), alignment: alignment(attrs?.alignment), wrap: !!attrs?.wrap }; }
+function singleImage(attrs, imageAttrs) {
+  return { ...imageAttrs, widthPercent: percent(attrs?.widthPercent), alignment: alignment(attrs?.alignment), wrap: !!attrs?.wrap, cover: !!(attrs?.cover || imageAttrs.cover) };
+}
 function normalizeLayout(node) {
   if (!node.content.length) return;
   if (direction(node.attrs?.direction) === 'column') return;
@@ -68,7 +79,14 @@ export function arrangeDocument(original, sourcePath, targetPath, mode) {
   if (arranging && !['image', 'imageRow'].includes(target.type)) return null;
   const originalParent = at(doc, sourcePath.slice(0, -1)), targetParent = at(doc, targetPath.slice(0, -1));
   const container = target.type === 'imageRow' ? target : targetParent.type === 'imageRow' ? targetParent : null;
-  const containerAttrs = { direction: arranging ? mode.split('-')[0] : 'row', alignment: alignment((container || target).attrs?.alignment), wrap: !!(container || target).attrs?.wrap, widthPercent: percent((container || target).attrs?.widthPercent) };
+  const targetAttrs = (container || target).attrs;
+  const containerAttrs = {
+    direction: arranging ? mode.split('-')[0] : 'row',
+    alignment: alignment(targetAttrs?.alignment),
+    wrap: !!targetAttrs?.wrap,
+    widthPercent: percent(targetAttrs?.widthPercent),
+    cover: !!(container?.attrs?.cover || (source.type === 'imageRow' && source.attrs?.cover))
+  };
   const previousDirection = direction(container?.attrs?.direction);
   const originalShares = new Map(originalParent === container && previousDirection === 'row' && mode.startsWith('row-') ? container.content.map(node => [node, node.attrs?.widthPercent]) : []);
   const sourceImages = source.type === 'imageRow' ? source.content : [source];
@@ -86,7 +104,7 @@ export function arrangeDocument(original, sourcePath, targetPath, mode) {
     }
     layout.attrs = { ...layout.attrs, ...containerAttrs };
     layout.content.splice(index, 0, ...sourceImages);
-    layout.content.forEach(image => { image.attrs = { ...image.attrs, alignment: 'center', wrap: false, maxWidth: 0,
+    layout.content.forEach(image => { image.attrs = { ...image.attrs, alignment: 'center', wrap: false, maxWidth: 0, cover: !layout.attrs.cover && !!image.attrs?.cover,
       widthPercent: mode.startsWith('column-') ? 100 : originalShares.size ? originalShares.get(image) : 100 / layout.content.length }; });
     focus = source.type === 'imageRow' ? layout : source;
   } else {

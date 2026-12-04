@@ -3,6 +3,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import TextAlign from '@tiptap/extension-text-align';
 import { TableKit } from '@tiptap/extension-table';
+import { NodeSelection } from '@tiptap/pm/state';
 import MarkdownIt from 'markdown-it';
 import { ImageRow, NormalizeImageRows, share, setImageWidth, beginImageDrag, moveImageWithKey, layoutAttributes } from './image-layout.js';
 export { arrangeDocument, dropImage, locateDrop, setImageWidth, setLayoutWidth } from './image-layout.js';
@@ -43,16 +44,36 @@ export function applyFontSize(editor, value, selected = editor.state.selection) 
   const current = { from: editor.state.selection.from, to: editor.state.selection.to };
   editor.chain().setTextSelection({ from, to }).setMark('textStyle', { fontSize: value == null ? null : fontSize(value) }).setTextSelection(current).run();
 }
+const coverTypes = ['image', 'imageRow'];
 export function selectCover(editor, selected) {
-  const position = editor.state.selection.from, transaction = editor.state.tr;
-  editor.state.doc.descendants((node, pos) => { if (node.type.name === 'image') transaction.setNodeMarkup(pos, undefined, { ...node.attrs, cover: selected && pos === position }); });
-  editor.view.dispatch(transaction);
+  const { selection, doc, tr } = editor.state;
+  if (!coverTypes.includes(selection.node?.type.name)) return;
+  doc.descendants((node, pos) => {
+    if (!coverTypes.includes(node.type.name)) return;
+    const cover = selected && pos === selection.from;
+    if (node.attrs.cover !== cover) tr.setNodeMarkup(pos, undefined, { ...node.attrs, cover });
+  });
+  if (tr.docChanged) editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, selection.from)));
 }
 export function getCover(doc) {
-  let cover = null;
-  const walk = node => { if (!cover && node.type === 'image' && node.attrs?.cover) cover = { image: node.attrs.src, image_alt: node.attrs.alt || '' }; (node.content || []).forEach(walk); };
-  if (doc) walk(doc);
-  return cover || { image: '', image_alt: '' };
+  const walk = node => {
+    if (node.attrs?.cover) {
+      if (node.type === 'image' && node.attrs.src) return { image: node.attrs.src, image_alt: node.attrs.alt || '' };
+      if (node.type === 'imageRow') {
+        const direction = node.attrs.direction === 'column' ? 'column' : 'row';
+        const images = (node.content || []).filter(image => image.type === 'image' && image.attrs?.src).map(({ attrs }) => ({
+          image: attrs.src, image_alt: attrs.alt || '', weight: direction === 'column' ? 1 : share(attrs.widthPercent)
+        }));
+        if (images.length) return { image: images[0].image, image_alt: images[0].image_alt, cover_group: { direction, images } };
+      }
+    }
+    for (const child of node.content || []) {
+      const cover = walk(child);
+      if (cover) return cover;
+    }
+    return null;
+  };
+  return (doc && walk(doc)) || { image: '', image_alt: '' };
 }
 export function refreshImages(editor, resolve) {
   editor.state.doc.descendants((node, pos) => { if (node.type.name === 'image') { const img = editor.view.nodeDOM(pos)?.querySelector('img'), src = resolve(node.attrs.src); if (img && img.getAttribute('src') !== src) img.src = src; } });

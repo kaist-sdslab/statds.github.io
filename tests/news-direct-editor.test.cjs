@@ -53,7 +53,7 @@ test('previous layout blocks become directly editable text/images and unsafe tex
   editor.destroy(); dom.window.close();
 });
 test('CMS body widget inserts Media Library selections and retains the cursor on controlled updates', () => {
-  const { dom, window } = environment(); let definition, opened, cleared, saved;
+  const { dom, window, api } = environment(); let definition, opened, cleared, saved;
   window.CMS = { registerWidget: (_, control) => { definition = control; } };
   window.createClass = x => x; window.h = (type, props, ...children) => ({ type, props, children });
   window.SDSCMSMedia = { resolveAsset: (_, src) => src };
@@ -71,6 +71,17 @@ test('CMS body widget inserts Media Library selections and retains the cursor on
   instance.props = { ...instance.props, value: saved }; instance.componentDidUpdate(previous);
   assert.equal(instance.editor, editorBefore);
   assert.equal(window.document.querySelector('.sds-inline-image img').getAttribute('src'), '/media/new.jpg');
+  instance.editor.commands.focus('end');
+  instance.editor.commands.setImage({ src: '/media/second.jpg' });
+  const photos = [];
+  instance.editor.state.doc.descendants((node, pos) => { if (node.type.name === 'image') photos.push(pos); });
+  assert(api.dropImage(instance.editor, photos[1], photos[0], 'row-after'));
+  window.document.querySelector('.sds-layout-move').click();
+  const toolbar = instance.render().children.find(child => child?.props?.className === 'sds-image-toolbar');
+  const [checkbox, label] = toolbar.children[0].children;
+  assert.match(label, /Use group as banner/);
+  checkbox.props.onChange({ target: { checked: true } });
+  assert.equal(api.getCover(api.parseDocument(saved)).cover_group.images.length, 2);
   instance.componentWillUnmount(); dom.window.close();
 });
 
@@ -145,6 +156,52 @@ test('only one body image is the cover; deletion clears the cover and legacy cov
   assert.equal(api.getCover(api.parseDocument(saved)).image, '/second.jpg');
   editor.commands.deleteSelection(); assert.equal(api.getCover(editor.getJSON()).image, '');
   editor.destroy(); dom.window.close();
+});
+
+test('a group banner survives saving and merging and transfers to its last photo', () => {
+  const { dom, window, api } = environment(); let saved;
+  const photo = (src, cover = false) => ({ type: 'image', attrs: { src, cover } });
+  const value = api.serialize({ type: 'doc', content: [
+    photo('/single.jpg', true), { type: 'imageRow', content: [photo('/first.jpg'), photo('/second.jpg')] }, { type: 'paragraph' }
+  ] });
+  const create = (id, content) => api.createEditor({ element: window.document.getElementById(id), value: content, resolveAsset: src => src, onUpdate: next => { saved = next; }, onSelection: () => {} });
+  const positionOf = (editor, predicate) => {
+    let position;
+    editor.state.doc.descendants((node, pos) => { if (predicate(node)) position = pos; });
+    return position;
+  };
+  const group = node => node.type.name === 'imageRow';
+  const file = src => node => node.attrs.src === src;
+  const editor = create('editor', value);
+  editor.commands.setNodeSelection(positionOf(editor, group));
+  api.selectCover(editor, true);
+  assert.equal(editor.state.selection.node.type.name, 'imageRow');
+  assert.equal(editor.state.doc.firstChild.attrs.cover, false);
+  const reopened = create('other', saved);
+  const savedGroup = api.getCover(reopened.getJSON()).cover_group;
+  assert.equal(savedGroup.direction, 'row');
+  assert.equal(savedGroup.images.map(photo => photo.image).join(' '), '/first.jpg /second.jpg');
+
+  reopened.commands.setNodeSelection(positionOf(reopened, file('/first.jpg')));
+  api.selectCover(reopened, true);
+  assert.equal(api.getCover(reopened.getJSON()).cover_group, undefined);
+  assert.equal(api.getCover(reopened.getJSON()).image, '/first.jpg');
+  reopened.commands.setNodeSelection(positionOf(reopened, group));
+  api.selectCover(reopened, true);
+  assert(api.dropImage(reopened, positionOf(reopened, group), positionOf(reopened, file('/single.jpg')), 'column-after'));
+  const merged = api.getCover(reopened.getJSON()).cover_group;
+  assert.equal(merged.direction, 'column');
+  assert.equal(merged.images.map(photo => photo.image).join(' '), '/single.jpg /first.jpg /second.jpg');
+  for (const src of ['/single.jpg', '/first.jpg']) {
+    reopened.commands.setNodeSelection(positionOf(reopened, file(src)));
+    reopened.commands.deleteSelection();
+  }
+  assert.equal(positionOf(reopened, group), undefined);
+  assert.equal(api.getCover(reopened.getJSON()).image, '/second.jpg');
+  reopened.commands.setNodeSelection(positionOf(reopened, file('/second.jpg')));
+  api.selectCover(reopened, false);
+  assert.equal(api.getCover(reopened.getJSON()).image, '');
+  reopened.destroy(); editor.destroy(); dom.window.close();
 });
 
 test('font settings, all heading levels and image text wrapping survive editing and reopening', () => {

@@ -147,6 +147,14 @@
       h('article', { className: 'research-item', style: accent(area.color) }, edit(ctx, `research.${index}.title`, node('h2', 'research-heading', link(area.title, null, area.title))), edit(ctx, `research.${index}.image`, node('div', 'research-visual', image(area.image, area.image_alt, ctx.props))),
         node('div', 'research-copy', edit(ctx, `research.${index}.description`, node('div', 'research-description', ...paragraphs(area.description))), availableTopics(area.publication_topics).length > 0 && edit(ctx, `research.${index}.publication_topics`, labelEdit(ctx, 'about.related_publications', arrowLink(ctx.labels.about.related_publications, 'research-publications')))))))));
   const publishedNews = () => list(seed.news).filter(post => !post.draft).slice().sort((a, b) => text(b.date).localeCompare(text(a.date)));
+  const newsCover = (post, props) => {
+    const group = post.cover_group;
+    if (!group) return image(post.image, post.image_alt, props);
+    return node('div', `news-cover-group${group.direction === 'column' ? ' news-cover-group-column' : ''}`,
+      ...group.images.map((photo, index) => image(photo.image, photo.image_alt, props, undefined, {
+        key: index, style: { '--cover-share': photo.weight }
+      })));
+  };
   const newsDate = value => {
     const calendarDate = text(value).match(/^\d{4}-\d{2}-\d{2}(?=[T ]|$)/)?.[0];
     const date = new Date(calendarDate ?? value);
@@ -162,7 +170,7 @@
     return node('div', null,
       node('section', 'shell home-hero',
         node('div', 'home-hero-gallery', post ? node('div', 'news-slideshow',
-          node('article', 'news-slide', node('div', 'news-slide-image', image(post.image, post.image_alt, ctx.props))),
+          node('article', 'news-slide', node('div', 'news-slide-image', newsCover(post, ctx.props))),
           posts.length > 1 && node('div', 'slideshow-controls', h('button', { type: 'button', 'aria-label': 'Previous slide', onClick: () => ctx.update({ slide: (selected + posts.length - 1) % posts.length }) }, '←'), node('span', null, `${selected + 1} / ${posts.length}`), h('button', { type: 'button', 'aria-label': 'Next slide', onClick: () => ctx.update({ slide: (selected + 1) % posts.length }) }, '→')))
           : node('div', 'home-gallery-empty', node('span', 'home-gallery-mark', 'SDS', node('span', null, 'STATISTICAL DATA SCIENCE')), node('p', null, 'Lab news and photos will appear here.'))),
         node('div', 'lab-introduction', edit(ctx, 'hero.welcome', node('h1', null, data.hero?.welcome)), edit(ctx, 'hero.description', node('p', 'hero-description', data.hero?.description)), edit(ctx, 'hero.button_label', arrowLink(data.hero?.button_label, 'text-link home-research-link')))),
@@ -184,7 +192,7 @@
       node('header', 'news-header', node('div', null, pageEdit(ctx, 'title', node('h1', null, data.title)), pageEdit(ctx, 'description', node('p', null, data.description)))),
       node('p', 'news-results', `${posts.length} ${labels.results}`),
       node('div', 'news-list', ...posts.slice((page - 1) * size, page * size).map(post => node('article', 'news-card',
-        node('div', `news-thumbnail${post.image ? '' : ' news-thumbnail-empty'}`, post.image ? image(post.image, post.image_alt, ctx.props) : node('span', null, 'SDS', node('span', null, 'LAB NEWS'))),
+        node('div', `news-thumbnail${post.image ? '' : ' news-thumbnail-empty'}`, post.image ? newsCover(post, ctx.props) : node('span', null, 'SDS', node('span', null, 'LAB NEWS'))),
         node('div', 'news-card-copy', node('div', 'news-meta', node('time', null, newsDate(post.date)), post.pinned && node('span', 'news-pin', labels.pinned)), node('h2', null, post.title), arrowLink(labels.read_more, 'text-link'))))),
       !posts.length && node('p', 'news-empty', labels.empty),
       pages > 1 && node('nav', 'news-pagination', h('button', { disabled: page === 1, onClick: () => ctx.update({ page: page - 1 }) }, labels.previous), node('span', null, `${labels.page} ${page} / ${pages}`), h('button', { disabled: page === pages, onClick: () => ctx.update({ page: page + 1 }) }, labels.next)));

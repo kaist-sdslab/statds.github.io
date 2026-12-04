@@ -8,7 +8,7 @@
   const dots = [...root.querySelectorAll('[data-slide-to]')];
   let index = 0, paused = motion.matches, hovering = false, timer;
   let animations = [];
-  const warmNext = () => { const img = slides[(index + 1) % slides.length].querySelector('img'); if (img) img.loading = 'eager'; };
+  const warmNext = () => { slides[(index + 1) % slides.length].querySelectorAll('img').forEach(img => { img.loading = 'eager'; }); };
   const show = next => {
     const previous = index;
     animations.forEach(animation => animation.cancel()); animations = [];
@@ -41,7 +41,10 @@
   window.addEventListener('pagehide', () => clearInterval(timer));
   window.addEventListener('pageshow', schedule);
   root.querySelector('[data-slide-controls]').hidden = false;
-  const first = slides[0].querySelector('img');
-  if (!first || first.complete) warmNext(); else first.addEventListener('load', warmNext, { once: true });
+  const waitForImage = img => img.complete ? Promise.resolve() : new Promise(resolve => {
+    img.addEventListener('load', resolve, { once: true });
+    img.addEventListener('error', resolve, { once: true });
+  });
+  Promise.all([...slides[0].querySelectorAll('img')].map(waitForImage)).then(warmNext);
   schedule();
 })();

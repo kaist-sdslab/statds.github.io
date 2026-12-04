@@ -1,28 +1,22 @@
-{{- $post := .post -}}
-{{- $cover := partial "news/cover-data.html" $post -}}
-{{- with $cover.image -}}
-  {{- $image := partial "media-resource.html" . -}}
-  {{- if $image -}}
-    {{- $thumb := $image.Fit (printf "%dx%d webp" $.width $.width) -}}
-    {{- $sizes := $.sizes -}}
-    {{- if not $sizes -}}
-      {{- $sizes = "(max-width: 760px) calc(100vw - 48px), (max-width: 1100px) 60vw, 680px" -}}
-      {{- if ge $.width 1800 -}}{{- $sizes = "(max-width: 760px) calc(100vw - 48px), 1000px" -}}{{- end -}}
-    {{- end -}}
-    {{- $sources := slice -}}
-    {{- $lastWidth := 0 -}}
-    {{- range $.widths | default (slice 480 960) -}}
-      {{- if lt . $.width -}}
-        {{- $candidate := $image.Fit (printf "%dx%d webp" . .) -}}
-        {{- if and (gt $candidate.Width $lastWidth) (lt $candidate.Width $thumb.Width) -}}
-          {{- $sources = $sources | append (printf "%s %dw" $candidate.RelPermalink $candidate.Width) -}}
-          {{- $lastWidth = $candidate.Width -}}
-        {{- end -}}
+{{- $cover := partial "news/cover-data.html" .post -}}
+{{- with $cover.cover_group -}}
+  {{- $column := eq .direction "column" -}}
+  {{- $total := 0.0 -}}
+  {{- range .images -}}{{- $total = add $total .weight -}}{{- end -}}
+  <div class="news-cover-group{{ if $column }} news-cover-group-column{{ end }}">
+    {{- range .images -}}
+      {{- $width := $.width -}}
+      {{- $share := 1.0 -}}
+      {{- if not $column -}}
+        {{- $share = div .weight $total -}}
+        {{- /* Keep a minimum for cover crops even when an image has a narrow tile. */ -}}
+        {{- $minimum := 192 -}}
+        {{- if $.hero -}}{{- $minimum = 960 -}}{{- end -}}
+        {{- $width = int (math.Min $.width (math.Max $minimum (math.Ceil (mul $.width $share)))) -}}
       {{- end -}}
+      {{- partial "news/cover-image.html" (merge . (dict "width" $width "widths" $.widths "hero" $.hero "share" $share "eager" $.eager)) -}}
     {{- end -}}
-    {{- if $sources -}}{{- $sources = $sources | append (printf "%s %dw" $thumb.RelPermalink $thumb.Width) -}}{{- end -}}
-    <img src="{{ $thumb.RelPermalink }}"{{ with $sources }} srcset="{{ delimit . ", " }}" sizes="{{ $sizes }}"{{ end }} width="{{ $thumb.Width }}" height="{{ $thumb.Height }}" alt="{{ $cover.image_alt }}" {{ if $.eager }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">
-  {{- else -}}
-    <img src="{{ . | relURL }}" alt="{{ $cover.image_alt }}" {{ if $.eager }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">
-  {{- end -}}
+  </div>
+{{- else -}}
+  {{- partial "news/cover-image.html" (merge . $cover) -}}
 {{- end -}}

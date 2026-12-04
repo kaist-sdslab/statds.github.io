@@ -1,6 +1,25 @@
 {{- $cover := dict "image" "" "image_alt" "" -}}
-{{- if and (eq .type "image") (.attrs.cover | default false) -}}
-  {{- $cover = dict "image" (.attrs.src | default "") "image_alt" (.attrs.alt | default "") -}}
+{{- $attrs := .attrs | default dict -}}
+{{- if and (eq .type "imageRow") $attrs.cover -}}
+  {{- $direction := cond (eq $attrs.direction "column") "column" "row" -}}
+  {{- $images := slice -}}
+  {{- range .content -}}
+    {{- $imageAttrs := .attrs | default dict -}}
+    {{- $path := trim ($imageAttrs.src | default "") " \t\r\n" -}}
+    {{- if and (eq .type "image") $path -}}
+      {{- $weight := 1.0 -}}
+      {{- if eq $direction "row" -}}
+        {{- $weight = math.Max 0.001 (math.Min 100 ($imageAttrs.widthPercent | default 100 | float)) -}}
+      {{- end -}}
+      {{- $images = $images | append (dict "image" $path "image_alt" ($imageAttrs.alt | default "") "weight" $weight) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with $images -}}
+    {{- $first := index . 0 -}}
+    {{- $cover = dict "image" $first.image "image_alt" $first.image_alt "cover_group" (dict "direction" $direction "images" .) -}}
+  {{- end -}}
+{{- else if and (eq .type "image") $attrs.cover -}}
+  {{- $cover = dict "image" ($attrs.src | default "") "image_alt" ($attrs.alt | default "") -}}
 {{- else -}}
   {{- range .content -}}
     {{- if not $cover.image -}}{{- $cover = partial "news/find-cover.html" . -}}{{- end -}}

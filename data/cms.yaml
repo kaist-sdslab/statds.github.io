@@ -882,11 +882,12 @@ collections:
     widget: boolean
     default: true
     required: false
+    hint: Include this post's selected banner in the home slideshow.
   - label: Body
     name: body
     widget: news-body
-    hint: Write and format directly in the article. Font size applies immediately. Select a picture for Cover and width;
-      drop beside a photo for a row or above/below it for a column. Drag the Images handle beside text to move the entire image layout.
+    hint: Select a photo or click the Images handle on a group to set the banner. Drop beside a photo for a row or above or below it for a column.
+      Drag the Images handle beside text to move the entire image group.
 - name: software
   label: Softwares
   label_singular: Software entry

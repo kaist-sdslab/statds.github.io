@@ -126,9 +126,11 @@
     },
     render() {
       if (this.state.loadState !== 'ready') return loadStatus(this.state.loadState);
-      const editor = this.editor || this.activeEditor, selectedImage = !!editor?.isActive('image'), selectedLayout = editor?.state.selection.node?.type.name === 'imageRow';
-      const attrs = selectedImage ? editor.getAttributes('image') : {}, mediaSelected = selectedImage || selectedLayout;
-      const layout = selectedLayout ? editor.state.selection.node : selectedImage && editor.state.selection.$from.parent.type.name === 'imageRow' ? editor.state.selection.$from.parent : null;
+      const editor = this.editor || this.activeEditor, selected = editor?.state.selection.node;
+      const selectedImage = selected?.type.name === 'image', selectedLayout = selected?.type.name === 'imageRow';
+      const attrs = selectedImage ? selected.attrs : {}, mediaSelected = selectedImage || selectedLayout;
+      const layout = selectedLayout ? selected : selectedImage && editor.state.selection.$from.parent.type.name === 'imageRow' ? editor.state.selection.$from.parent : null;
+      const banner = selectedLayout ? layout.attrs.cover : attrs.cover;
       const row = layout?.attrs.direction !== 'column' && layout;
       const layoutPos = layout ? selectedLayout ? editor.state.selection.from : editor.state.selection.$from.before() : null;
       const minWidth = row ? 1 : 10, maxWidth = row ? Math.max(1, 101 - row.childCount) : 100;
@@ -155,7 +157,7 @@
           h('input', { type: 'text', placeholder: 'Display text (optional)', 'aria-label': 'Link text', value: this.state.link.text, onChange: event => this.setState({ link: { ...this.state.link, text: event.target.value } }) }),
           button('Apply link', () => this.saveLink()), button('Cancel', () => this.setState({ link: null }))),
         mediaSelected && h('div', { className: 'sds-image-toolbar', role: 'group', 'aria-label': 'Selected image layout' },
-          selectedImage && h('label', null, h('input', { type: 'checkbox', checked: !!attrs.cover, 'aria-label': 'Use as cover image', onChange: event => api.selectCover(this.editor, event.target.checked) }), ' Cover'),
+          h('label', null, h('input', { type: 'checkbox', checked: !!banner, disabled: !!this.props.isDisabled, onChange: event => api.selectCover(this.editor, event.target.checked) }), selectedLayout ? ' Use group as banner' : ' Use as banner'),
           selectedImage && h('label', null, row ? 'Image share ' : 'Image width ', h('input', { type: 'range', min: minWidth, max: maxWidth, step: row ? .1 : 1, value: attrs.widthPercent || 100, 'aria-label': 'Image width percent', onChange: event => api.setImageWidth(this.editor, event.target.value) })),
           selectedImage && h('label', null, h('input', { type: 'number', min: minWidth, max: maxWidth, step: row ? .1 : 1, key: `width-${attrs.widthPercent}`, defaultValue: Number(Number(attrs.widthPercent || 100).toFixed(1)), 'aria-label': 'Image width', onBlur: event => api.setImageWidth(this.editor, event.target.value) }), ' %'),
           selectedImage && !layout && h('label', null, 'Max px ', h('input', { type: 'number', min: 0, max: 2400, key: `max-${attrs.maxWidth}`, defaultValue: attrs.maxWidth || '', placeholder: 'Auto', 'aria-label': 'Image maximum width in pixels', onBlur: event => this.imageAttribute('maxWidth', Math.max(0, Math.min(2400, Number(event.target.value) || 0))) })),
