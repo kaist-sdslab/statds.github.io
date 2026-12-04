@@ -55,6 +55,7 @@
 .news-article { max-width: 1056px; padding-top: 36px; padding-bottom: 60px; }
 .news-back { margin-bottom: 35px; }
 .news-article h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.3; letter-spacing: -.025em; margin-top: 12px; }
+.news-card h2, .news-article > header > h1 { text-wrap: wrap; }
 .news-cover { margin-top: 32px; }
 .news-cover img { display: block; max-height: 620px; width: 100%; height: auto; object-fit: contain; border-radius: 5px; background: transparent; }
 .news-body { margin-top: 32px; color: var(--body-text); font-size: 17px; line-height: 1.9; overflow-wrap: anywhere; }
