@@ -1,0 +1,13 @@
+name: Changwon Yoon
+group: alumni
+order: 10
+photo_frame:
+  position_x: 50
+  position_y: 50
+  zoom: 1
+research_interests: []
+alumni:
+  degree: M.S.
+  graduation_year: 2023
+  thesis: Sparse Clustering of Mixed Data with Likelihood based Feature Ranking
+  position: Ph.D. student at KAIST, South Korea
