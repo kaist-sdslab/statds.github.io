@@ -1,8 +1,10 @@
 name: Junyong An
+biography: I joined the SDS Lab in February 2026 as a Master's student. My
+  research focuses on the statistical calibration of persona-based surveys.
 group: masters
-affiliation: Department of Industrial and Systems Engineering
 order: 40
-research_interests:
-- Statistical Learning
-email: junyong0364@kaist.ac.kr
+affiliation: Department of Industrial and Systems Engineering
 photo: media/people/junyong-an.jpg
+research_interests:
+  - Statistical Learning
+email: junyong0364@kaist.ac.kr
