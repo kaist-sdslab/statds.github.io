@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
-function environment() {
+function environment(loadEditor = true) {
   const dom = new JSDOM('<div id="editor"></div><div id="other"></div>', { url: 'https://example.com/admin/', runScripts: 'outside-only', pretendToBeVisual: true });
   dom.window.TextEncoder = TextEncoder; dom.window.TextDecoder = TextDecoder;
   dom.window.Range.prototype.getBoundingClientRect = () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 });
   dom.window.Range.prototype.getClientRects = () => [];
-  dom.window.eval(fs.readFileSync(path.join(__dirname, '../assets/vendor/news-editor.js'), 'utf8'));
+  if (loadEditor) dom.window.eval(fs.readFileSync(path.join(__dirname, '../assets/vendor/news-editor.js'), 'utf8'));
   return { dom, window: dom.window, api: dom.window.SDSNewsEditor };
 }
 test('text alignment updates the editable document itself and survives saving', () => {
@@ -71,6 +71,66 @@ test('CMS body widget inserts Media Library selections and retains the cursor on
   assert.equal(instance.editor, editorBefore);
   assert.equal(window.document.querySelector('.sds-inline-image img').getAttribute('src'), '/media/new.jpg');
   instance.componentWillUnmount(); dom.window.close();
+});
+
+test('the News control and preview share a deferred bundle and recover together after a failed request', () => {
+  const { dom, window } = environment(false);
+  const loader = window.document.createElement('script');
+  loader.dataset.editorSrc = '/vendor/news-editor.fixture.js';
+  loader.dataset.editorIntegrity = 'sha256-fixture';
+  Object.defineProperty(window.document, 'currentScript', { value: loader });
+  let controlDefinition, previewDefinition;
+  window.CMS = { registerWidget: (_, control, preview) => { controlDefinition = control; previewDefinition = preview; } };
+  window.createClass = methods => methods;
+  window.h = (type, props, ...children) => ({ type, props, children });
+  window.SDSCMSMedia = { resolveAsset: (_, src) => src };
+  window.eval(fs.readFileSync(path.join(__dirname, '../assets/js/cms-news-direct.js'), 'utf8'));
+  const requests = () => [...window.document.querySelectorAll('script[src]')];
+  assert.equal(requests().length, 0);
+
+  const createInstance = (definition, props) => {
+    const instance = { props, host: window.document.getElementById('editor'), state: definition.getInitialState(), setState(patch) {
+      const previousState = { ...this.state };
+      Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch);
+      this.componentDidUpdate?.(this.props, previousState);
+    } };
+    for (const [name, method] of Object.entries(definition)) instance[name] = method.bind(instance);
+    return instance;
+  };
+  const props = { value: 'First article', onChange: () => {}, getAsset: src => src };
+  const preview = createInstance(previewDefinition, props);
+  const abandoned = createInstance(previewDefinition, props);
+  const control = createInstance(controlDefinition, props);
+  preview.componentDidMount();
+  abandoned.componentDidMount();
+  abandoned.componentWillUnmount();
+  control.componentDidMount();
+  assert.equal(requests().length, 1);
+  assert.equal(requests()[0].integrity, loader.dataset.editorIntegrity);
+  assert.match(control.isValid().error.message, /still loading/);
+
+  requests()[0].dispatchEvent(new window.Event('error'));
+  assert.equal(requests().length, 0);
+  assert.match(control.isValid().error.message, /could not load/i);
+  assert.equal(preview.render().children[0].props.role, 'alert');
+  preview.render().children[1].props.onClick();
+  assert.equal(requests().length, 1);
+
+  const replacement = { ...props, value: 'A different **article**' };
+  control.props = replacement;
+  preview.props = replacement;
+  window.eval(fs.readFileSync(path.join(__dirname, '../assets/vendor/news-editor.js'), 'utf8'));
+  requests()[0].dispatchEvent(new window.Event('load'));
+  assert.equal(control.isValid(), true);
+  assert.equal(window.document.querySelector('#editor strong').textContent, 'article');
+  assert.match(preview.render().props.dangerouslySetInnerHTML.__html, /<strong>article<\/strong>/);
+  assert.equal(abandoned.state.loadState, 'loading');
+  const cached = createInstance(previewDefinition, replacement);
+  cached.componentDidMount();
+  assert.equal(requests().length, 1);
+  assert.match(cached.render().props.dangerouslySetInnerHTML.__html, /<strong>article<\/strong>/);
+  control.componentWillUnmount(); preview.componentWillUnmount(); cached.componentWillUnmount();
+  dom.window.close();
 });
 
 test('only one body image is the cover; deletion clears the cover and legacy covers import once', () => {

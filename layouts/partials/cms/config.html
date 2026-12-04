@@ -1,0 +1,3 @@
+{{- $config := merge site.Data.cms (dict "local_backend" (not hugo.IsProduction)) -}}
+{{- /* Decap's YAML parser accepts JSON, which preserves empty lists without YAML anchors. */ -}}
+{{- return (partial "cms/config-paths.html" $config | jsonify (dict "indent" "  ")) -}}

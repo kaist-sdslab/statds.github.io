@@ -1,5 +1,39 @@
 (() => {
-  const api = window.SDSNewsEditor;
+  let api = window.SDSNewsEditor;
+  let loadState = api ? 'ready' : 'idle';
+  const bundle = document.currentScript?.dataset;
+  const subscribers = new Set();
+  const updateLoadState = state => {
+    loadState = state;
+    subscribers.forEach(update => update());
+  };
+  const loadEditor = () => {
+    if (loadState === 'ready' || loadState === 'loading') return;
+    if (!bundle?.editorSrc) { updateLoadState('failed'); return; }
+    const script = document.createElement('script');
+    script.src = bundle.editorSrc;
+    script.integrity = bundle.editorIntegrity;
+    const fail = () => { script.remove(); updateLoadState('failed'); };
+    script.addEventListener('error', fail, { once: true });
+    script.addEventListener('load', () => {
+      api = window.SDSNewsEditor;
+      if (api) updateLoadState('ready');
+      else fail();
+    }, { once: true });
+    updateLoadState('loading');
+    document.head.append(script);
+  };
+  const subscribe = component => {
+    const update = () => component.setState({ loadState });
+    subscribers.add(update);
+    if (component.state.loadState !== loadState) update();
+    loadEditor();
+    return () => subscribers.delete(update);
+  };
+  const loadError = 'Could not load the News editor.';
+  const loadStatus = state => state === 'failed'
+    ? h('div', { className: 'sds-editor-error' }, h('p', { role: 'alert' }, loadError), h('button', { type: 'button', onClick: loadEditor }, 'Retry'))
+    : h('p', { role: 'status' }, 'Loading the News editor…');
   const resolve = (props, path) => String(window.SDSCMSMedia.resolveAsset(props.getAsset, path, props.field));
   const previewHTML = (value, props) => {
     const doc = api.parseDocument(value);
@@ -9,12 +43,18 @@
     return container.innerHTML;
   };
   const Control = createClass({
-    getInitialState() { return { error: '', revision: 0, link: null, fontDraft: null }; },
+    getInitialState() { return { error: '', revision: 0, link: null, fontDraft: null, loadState }; },
     // Decap's wrapper otherwise ignores updates that only contain media results.
     shouldComponentUpdate(next, nextState) { return (nextState && nextState !== this.state) || this.props.value !== next.value || this.props.mediaPaths !== next.mediaPaths || this.props.getAsset !== next.getAsset || this.props.entry !== next.entry || this.props.hasActiveStyle !== next.hasActiveStyle; },
-    componentDidMount() { this.mediaID = crypto.randomUUID(); this.mountEditor(this.props.value || ''); },
-    componentDidUpdate(previous) {
-      if (previous.entry?.get('path') !== this.props.entry?.get('path')) { this.destroyEditor(); this.mountEditor(this.props.value || ''); }
+    componentDidMount() {
+      this.mediaID = crypto.randomUUID();
+      if (this.state.loadState === 'ready') this.mountEditor(this.props.value || '');
+      else this.unsubscribe = subscribe(this);
+    },
+    componentDidUpdate(previous, previousState = this.state) {
+      if (this.state.loadState !== 'ready') return;
+      if (previousState.loadState !== 'ready') this.mountEditor(this.props.value || '');
+      else if (previous.entry?.get('path') !== this.props.entry?.get('path')) { this.destroyEditor(); this.mountEditor(this.props.value || ''); }
       else if (previous.value !== this.props.value && this.props.value !== this.lastSent) {
         this.destroyEditor(); this.mountEditor(this.props.value || '');
       }
@@ -29,7 +69,7 @@
       }
       if (this.editor) api.refreshImages(this.editor, path => resolve(this.props, path));
     },
-    componentWillUnmount() { this.destroyEditor(); this.props.onRemoveMediaControl?.(this.mediaID); },
+    componentWillUnmount() { this.unsubscribe?.(); this.destroyEditor(); this.props.onRemoveMediaControl?.(this.mediaID); },
     destroyEditor() { this.editor?.destroy(); this.editor = null; this.activeEditor = null; },
     mountEditor(value) {
       try {
@@ -40,7 +80,10 @@
     },
     focus() { this.editor?.commands.focus(); },
     getValidateValue() { return this.lastSent ?? this.props.value; },
-    isValid() { return !this.state.error || { error: { message: this.state.error } }; },
+    isValid() {
+      if (this.state.loadState !== 'ready') return { error: { message: this.state.loadState === 'failed' ? loadError : 'The News editor is still loading.' } };
+      return !this.state.error || { error: { message: this.state.error } };
+    },
     command(name, ...args) { this.editor?.chain().focus()[name](...args).run(); },
     imageAttribute(name, value) { this.editor?.commands.updateAttributes('image', { [name]: value }); },
     typography(name, value) { this.command('setMark', 'textStyle', { [name]: value }); },
@@ -81,6 +124,7 @@
       this.props.onOpenMediaLibrary({ controlID: this.mediaID, forImage: true, allowMultiple: false, value: '', field: this.props.field, privateUpload: false });
     },
     render() {
+      if (this.state.loadState !== 'ready') return loadStatus(this.state.loadState);
       const editor = this.editor || this.activeEditor, selectedImage = !!editor?.isActive('image'), selectedLayout = editor?.state.selection.node?.type.name === 'imageRow';
       const attrs = selectedImage ? editor.getAttributes('image') : {}, mediaSelected = selectedImage || selectedLayout;
       const layout = selectedLayout ? editor.state.selection.node : selectedImage && editor.state.selection.$from.parent.type.name === 'imageRow' ? editor.state.selection.$from.parent : null;
@@ -121,9 +165,15 @@
         this.state.error && h('div', { className: 'sds-editor-error' }, h('p', { role: 'alert' }, this.state.error), h('textarea', { 'aria-label': 'Original article source', value: this.props.value || '', onChange: event => this.props.onChange(event.target.value) })));
     }
   });
-  const Preview = createClass({ render() {
-    try { return h('div', { className: 'sds-article-preview', dangerouslySetInnerHTML: { __html: previewHTML(this.props.value || '', this.props) } }); }
-    catch { return h('p', null, 'The original article source is preserved.'); }
-  } });
+  const Preview = createClass({
+    getInitialState() { return { loadState }; },
+    componentDidMount() { if (this.state.loadState !== 'ready') this.unsubscribe = subscribe(this); },
+    componentWillUnmount() { this.unsubscribe?.(); },
+    render() {
+      if (this.state.loadState !== 'ready') return loadStatus(this.state.loadState);
+      try { return h('div', { className: 'sds-article-preview', dangerouslySetInnerHTML: { __html: previewHTML(this.props.value || '', this.props) } }); }
+      catch { return h('p', null, 'The original article source is preserved.'); }
+    }
+  });
   CMS.registerWidget('news-body', Control, Preview);
 })();
