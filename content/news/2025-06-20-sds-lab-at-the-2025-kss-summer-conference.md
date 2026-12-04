@@ -1,0 +1,11 @@
+---
+title: SDS Lab at the 2025 KSS Summer Conference
+layout: news-post
+date: 2025-06-20
+draft: false
+pinned: false
+show_in_slideshow: false
+---
+{{< news-content >}}
+eyJ0eXBlIjoiZG9jIiwiY29udGVudCI6W3sidHlwZSI6ImltYWdlIiwiYXR0cnMiOnsic3JjIjoiL21lZGlhL25ld3MvMjAyNV8wOF8xLmpwZyIsImFsdCI6bnVsbCwidGl0bGUiOm51bGwsIndpZHRoIjpudWxsLCJoZWlnaHQiOm51bGwsIndpZHRoUGVyY2VudCI6NTQsIm1heFdpZHRoIjowLCJhbGlnbm1lbnQiOiJjZW50ZXIiLCJ3cmFwIjpmYWxzZSwiY2FwdGlvbiI6IiIsImNvdmVyIjp0cnVlfX0seyJ0eXBlIjoicGFyYWdyYXBoIiwiYXR0cnMiOnsiY2xlYXIiOm51bGwsImxpbmVIZWlnaHQiOm51bGwsInRleHRBbGlnbiI6ImNlbnRlciJ9LCJjb250ZW50IjpbeyJ0eXBlIjoidGV4dCIsInRleHQiOiJTRFMgTGFiIG1lbWJlcnMgYXR0ZW5kZWQgdGhlIEtvcmVhbiBTdGF0aXN0aWNhbCBTb2NpZXR5IFN1bW1lciBDb25mZXJlbmNlIGluIEp1bmUgMjAyNS4ifV19XX0=
+{{< /news-content >}}
