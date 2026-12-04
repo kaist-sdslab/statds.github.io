@@ -1,5 +1,6 @@
 ---
-title: Junyoung Park Wins Second Prize at the KSS Summer Conference
+title: Junyoung Park Wins Second Prize in the Paper Presentation Competition at
+  the KSS Summer Conference
 layout: news-post
 date: 2022-06-24
 draft: false
