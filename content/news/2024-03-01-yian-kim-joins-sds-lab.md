@@ -1,0 +1,11 @@
+---
+title: Yian Kim Joins SDS Lab
+layout: news-post
+date: 2024-03-01
+draft: false
+pinned: false
+show_in_slideshow: false
+---
+{{< news-content >}}
+eyJ0eXBlIjoiZG9jIiwiY29udGVudCI6W3sidHlwZSI6ImltYWdlIiwiYXR0cnMiOnsic3JjIjoiL21lZGlhL25ld3MvMjAyNF8wM195aWFuLWtpbS5qcGciLCJhbHQiOm51bGwsInRpdGxlIjpudWxsLCJ3aWR0aCI6bnVsbCwiaGVpZ2h0IjpudWxsLCJ3aWR0aFBlcmNlbnQiOjIxLCJtYXhXaWR0aCI6MCwiYWxpZ25tZW50IjoiY2VudGVyIiwid3JhcCI6ZmFsc2UsImNhcHRpb24iOiIiLCJjb3ZlciI6ZmFsc2V9fSx7InR5cGUiOiJwYXJhZ3JhcGgiLCJhdHRycyI6eyJjbGVhciI6bnVsbCwibGluZUhlaWdodCI6bnVsbCwidGV4dEFsaWduIjoibGVmdCJ9LCJjb250ZW50IjpbeyJ0eXBlIjoidGV4dCIsInRleHQiOiJZaWFuIEtpbSBqb2luZWQgdGhlIFN0YXRpc3RpY2FsIERhdGEgU2NpZW5jZSBMYWIgaW4gTWFyY2ggMjAyNC4ifV19XX0=
+{{< /news-content >}}
