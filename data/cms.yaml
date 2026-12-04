@@ -845,7 +845,7 @@ collections:
     default_sort: desc
   - title
   - pinned
-  media_folder: ../../assets/media/news
+  media_folder: /assets/media/news
   public_folder: media/news
   fields:
   - label: Title

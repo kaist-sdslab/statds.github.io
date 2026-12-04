@@ -121,7 +121,8 @@
     openImage() {
       if (!this.editor) return;
       this.insertPosition = this.editor.state.selection.from;
-      this.props.onOpenMediaLibrary({ controlID: this.mediaID, forImage: true, allowMultiple: false, value: '', field: this.props.field, privateUpload: false });
+      // Decap's GitHub media responses leave privateUpload unset for public files.
+      this.props.onOpenMediaLibrary({ controlID: this.mediaID, forImage: true, allowMultiple: false, value: '', field: this.props.field });
     },
     render() {
       if (this.state.loadState !== 'ready') return loadStatus(this.state.loadState);

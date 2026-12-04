@@ -64,6 +64,7 @@ test('CMS body widget inserts Media Library selections and retains the cursor on
   for (const [name, value] of Object.entries(definition)) if (typeof value === 'function') instance[name] = value.bind(instance);
   instance.componentDidMount(); instance.editor.commands.setTextSelection(2); instance.openImage();
   assert.equal(opened.forImage, true); assert.equal(opened.allowMultiple, false);
+  assert.equal(opened.privateUpload, undefined);
   const before = instance.props; instance.props = { ...props, mediaPaths: new Map([[opened.controlID, '/media/new.jpg']]) }; instance.componentDidUpdate(before);
   assert.equal(cleared, opened.controlID); assert(saved.includes('news-content'));
   const editorBefore = instance.editor, previous = instance.props;
