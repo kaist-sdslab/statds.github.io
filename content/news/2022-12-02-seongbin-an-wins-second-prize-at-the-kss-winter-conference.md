@@ -1,5 +1,6 @@
 ---
-title: Seongbin An Wins Second Prize at the KSS Winter Conference
+title: Seongbin An Wins Second Prize in the Poster Competition at the KSS Winter
+  Conference
 layout: news-post
 date: 2022-12-02
 draft: false
