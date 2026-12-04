@@ -834,7 +834,7 @@ collections:
   label_singular: News post
   folder: content/news
   create: true
-  slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+  slug: "{{fields.date | truncate(10, '')}}-{{slug}}"
   summary: '{{title}} · {{date}}'
   filter:
     field: layout
@@ -858,8 +858,7 @@ collections:
     name: date
     widget: datetime
     date_format: YYYY-MM-DD
-    time_format: HH:mm
-    format: YYYY-MM-DDTHH:mm:ssZ
+    time_format: false
   - label: Draft
     name: draft
     widget: boolean

@@ -2,6 +2,7 @@ title: Statistical Data Science Lab
 baseURL: https://statds.kaist.ac.kr/
 defaultContentLanguage: en
 locale: en-US
+timeZone: Asia/Seoul
 enableRobotsTXT: true
 disableKinds: [taxonomy, term, RSS]
 outputs:

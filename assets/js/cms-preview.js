@@ -148,7 +148,8 @@
         node('div', 'research-copy', edit(ctx, `research.${index}.description`, node('div', 'research-description', ...paragraphs(area.description))), availableTopics(area.publication_topics).length > 0 && edit(ctx, `research.${index}.publication_topics`, labelEdit(ctx, 'about.related_publications', arrowLink(ctx.labels.about.related_publications, 'research-publications')))))))));
   const publishedNews = () => list(seed.news).filter(post => !post.draft).slice().sort((a, b) => text(b.date).localeCompare(text(a.date)));
   const newsDate = value => {
-    const date = new Date(value);
+    const calendarDate = text(value).match(/^\d{4}-\d{2}-\d{2}(?=[T ]|$)/)?.[0];
+    const date = new Date(calendarDate ?? value);
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   };
   const home = (data, ctx) => {
