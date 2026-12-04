@@ -1,8 +1,14 @@
 name: Danbi Kim
+biography: I joined SDS Lab in 2026 as a master's student. My research interests
+  include statistical learning and related areas of mathematics.
 group: masters
-affiliation: Department of Industrial and Systems Engineering
 order: 60
+affiliation: Department of Industrial and Systems Engineering
+photo: /media/people/danbi-kim.jpeg
+photo_frame:
+  position_x: 100
+  position_y: 18.311121323529388
+  zoom: 1.15
 research_interests:
-- Statistical Learning
+  - Statistical Learning
 email: danbi@kaist.ac.kr
-photo: media/people/danbi-kim.jpg
