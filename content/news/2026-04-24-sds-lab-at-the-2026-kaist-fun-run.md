@@ -1,0 +1,11 @@
+---
+title: SDS Lab at the 2026 KAIST Fun Run
+layout: news-post
+date: 2026-04-24
+draft: false
+pinned: false
+show_in_slideshow: false
+---
+{{< news-content >}}
+eyJ0eXBlIjoiZG9jIiwiY29udGVudCI6W3sidHlwZSI6ImltYWdlIiwiYXR0cnMiOnsic3JjIjoiL21lZGlhL25ld3MvMjAyNl8wNV8xLnBuZyIsImFsdCI6bnVsbCwidGl0bGUiOm51bGwsIndpZHRoIjpudWxsLCJoZWlnaHQiOm51bGwsIndpZHRoUGVyY2VudCI6NzQsIm1heFdpZHRoIjowLCJhbGlnbm1lbnQiOiJjZW50ZXIiLCJ3cmFwIjpmYWxzZSwiY2FwdGlvbiI6IiIsImNvdmVyIjp0cnVlfX0seyJ0eXBlIjoicGFyYWdyYXBoIiwiYXR0cnMiOnsiY2xlYXIiOm51bGwsImxpbmVIZWlnaHQiOm51bGwsInRleHRBbGlnbiI6ImNlbnRlciJ9LCJjb250ZW50IjpbeyJ0eXBlIjoidGV4dCIsInRleHQiOiJTRFMgTGFiIG1lbWJlcnMgcGFydGljaXBhdGVkIGluIHRoZSBLQUlTVCBGdW4gUnVuIENvbXBldGl0aW9uIG9uIEFwcmlsIDI0LCAyMDI2LiJ9XX1dfQ==
+{{< /news-content >}}
