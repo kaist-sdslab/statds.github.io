@@ -1,7 +1,7 @@
 ---
 title: Professor Jeongyoun Ahn Joins KAIST
 layout: news-post
-date: 2021-06-01T13:00:00+09:00
+date: 2021-06-01
 draft: false
 pinned: false
 show_in_slideshow: false

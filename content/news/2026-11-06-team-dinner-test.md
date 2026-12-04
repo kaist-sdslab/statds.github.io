@@ -1,7 +1,7 @@
 ---
 title: Team Dinner ( Test )
 layout: news-post
-date: 2026-11-06T17:09:00+09:00
+date: 2026-11-06
 draft: false
 pinned: false
 image: /statds.github.io/media/news/dinner.png.jpeg

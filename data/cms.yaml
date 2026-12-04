@@ -835,7 +835,7 @@ collections:
   folder: content/news
   create: true
   slug: "{{fields.date | truncate(10, '')}}-{{slug}}"
-  summary: '{{title}} · {{date}}'
+  summary: "{{title}} · {{date | truncate(10, '')}}"
   filter:
     field: layout
     value: news-post
