@@ -1,0 +1,11 @@
+---
+title: Changwon Yoon Joins SDS Lab
+layout: news-post
+date: 2021-09-01
+draft: false
+pinned: false
+show_in_slideshow: false
+---
+{{< news-content >}}
+eyJ0eXBlIjoiZG9jIiwiY29udGVudCI6W3sidHlwZSI6ImltYWdlIiwiYXR0cnMiOnsic3JjIjoiL21lZGlhL25ld3MvMjAyMV8wOV9jaGFuZ3dvbi15b29uLmpwZyIsImFsdCI6bnVsbCwidGl0bGUiOm51bGwsIndpZHRoIjpudWxsLCJoZWlnaHQiOm51bGwsIndpZHRoUGVyY2VudCI6MTksIm1heFdpZHRoIjowLCJhbGlnbm1lbnQiOiJsZWZ0Iiwid3JhcCI6dHJ1ZSwiY2FwdGlvbiI6IiIsImNvdmVyIjpmYWxzZX19LHsidHlwZSI6InBhcmFncmFwaCIsImF0dHJzIjp7ImNsZWFyIjpudWxsLCJsaW5lSGVpZ2h0IjpudWxsLCJ0ZXh0QWxpZ24iOiJsZWZ0In0sImNvbnRlbnQiOlt7InR5cGUiOiJ0ZXh0IiwidGV4dCI6IkNoYW5nd29uIFlvb24gam9pbmVkIHRoZSBTdGF0aXN0aWNhbCBEYXRhIFNjaWVuY2UgTGFiIGluIFNlcHRlbWJlciAyMDIxLiJ9XX1dfQ==
+{{< /news-content >}}
