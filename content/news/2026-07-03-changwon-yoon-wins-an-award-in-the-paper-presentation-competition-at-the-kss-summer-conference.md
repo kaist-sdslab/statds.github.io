@@ -2,7 +2,7 @@
 title: Changwon Yoon Wins an Award in the Paper Presentation Competition at the
   KSS Summer Conference
 layout: news-post
-date: 2026-07-03
+date: 2026-07-02
 draft: false
 pinned: false
 show_in_slideshow: true
