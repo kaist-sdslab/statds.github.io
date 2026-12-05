@@ -1,11 +1,7 @@
 (() => {
+  const { previewSettings, topicColor, topicStyle } = SDSCMS;
   const clean = value => String(value).normalize('NFKC').trim().replace(/\s+/g, ' ');
   const key = value => clean(value).toLowerCase();
-  const colorValue = value => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value || '') ? value : '#285c9b';
-  const colorStyle = value => {
-    const color = colorValue(value);
-    return { '--topic-color': color, '--topic-soft': `color-mix(in srgb, ${color} 9%, white)`, '--topic-line': `color-mix(in srgb, ${color} 25%, white)` };
-  };
   const catalog = new Map();
   const listeners = new Set();
   const remember = (topic, persisted = false) => {
@@ -58,7 +54,7 @@
           values: selected, onChange: this.props.onChange,
           describe: id => {
             const topic = lookup(id);
-            return { label: topic?.label || id, style: colorStyle(topic?.color) };
+            return { label: topic?.label || id, style: topicStyle(topic?.color) };
           }
         }),
         h('div', { className: 'cms-tag-input-row' },
@@ -83,7 +79,7 @@
   });
   CMS.registerWidget('publication-tags', TagsControl);
   // Tags belong to papers. About and filter settings only reference them.
-  const previewData = JSON.parse(document.getElementById('cms-preview-settings').textContent).data;
+  const previewData = previewSettings.data;
   let colorAssignments = previewData?.colors?.assignments || [];
   const paperUsage = new Map((previewData?.papers || []).map(paper => [paper._slug, paper.topics || []]));
   const refreshUsage = () => {
@@ -105,7 +101,7 @@
     colorAssignments.forEach(rule => {
       (rule.topics || []).forEach(value => {
         const topic = lookup(value);
-        if (topic) topic.color = colorValue(rule.color);
+        if (topic) topic.color = topicColor(rule.color);
       });
     });
     listeners.forEach(refresh => refresh());

@@ -1,5 +1,4 @@
 {{- $cover := .cover -}}
-{{- with .post -}}{{- $cover = partial "news/cover-data.html" . -}}{{- end -}}
 {{- with $cover.cover_group -}}
   {{- $column := eq .direction "column" -}}
   {{- $total := 0.0 -}}

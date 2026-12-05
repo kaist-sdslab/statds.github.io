@@ -1,5 +1,5 @@
 (() => {
-  const seed = JSON.parse(document.getElementById('cms-preview-settings').textContent).data;
+  const { previewSettings: { data: seed }, isTopicColor, topicStyle } = SDSCMS;
   const clean = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ');
   const key = value => clean(value).toLocaleLowerCase();
   const values = value => value?.toArray ? value.toArray() : Array.isArray(value) ? value : [];
@@ -9,9 +9,9 @@
   const style = topic => {
     let color = '#285c9b';
     (seed.colors?.assignments || []).forEach(rule => {
-      if ((rule.topics || []).some(value => key(value) === key(topic)) && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(rule.color || '')) color = rule.color;
+      if ((rule.topics || []).some(value => key(value) === key(topic)) && isTopicColor(rule.color)) color = rule.color;
     });
-    return { '--topic-color': color, '--topic-soft': `color-mix(in srgb, ${color} 9%, white)`, '--topic-line': `color-mix(in srgb, ${color} 25%, white)` };
+    return topicStyle(color);
   };
   CMS.registerWidget('student-interests', createClass({
     getInitialState() { return { query: '' }; },

@@ -1,5 +1,5 @@
 (() => {
-  const settings = JSON.parse(document.getElementById('cms-preview-settings').textContent);
+  const { previewSettings: settings, topicStyle: accent } = SDSCMS;
   const seed = settings.data;
   settings.styles.forEach(url => CMS.registerPreviewStyle(new URL(url, window.location.origin).href));
   const node = (tag, className, ...children) => h(tag, className ? { className } : null, ...children);
@@ -63,10 +63,6 @@
     };
     return { start: format(dates.start_date, !dates.end_date || dates.start_date?.slice(0, 4) !== dates.end_date.slice(0, 4)), end: dates.end_date ? format(dates.end_date) : 'Present' };
   };
-  const accent = value => {
-    const color = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value || '') ? value : '#285c9b';
-    return { '--topic-color': color, '--topic-soft': `color-mix(in srgb, ${color} 9%, white)`, '--topic-line': `color-mix(in srgb, ${color} 25%, white)` };
-  };
   const githubIcon = () => h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
     h('path', { d: 'M9 19c-4.3 1.3-4.3-2.5-6-3m12 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 19 4.77 5.07 5.07 0 0 0 18.91 1S17.73.65 15 2.48a13.38 13.38 0 0 0-6 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22' }));
   const link = (label, className, children) => h('a', { href: '#', className, title: label, 'aria-label': label }, children);
@@ -75,7 +71,7 @@
     return link(label, className, back ? children.reverse() : children);
   };
   const image = (path, alt, props, className, extra = {}) => path ? h('img', {
-    src: String(window.SDSCMSMedia.resolveAsset(props.getAsset, path)), alt: alt || '', className, decoding: 'async', ...extra
+    src: String(window.SDSCMSMedia.resolveAsset(props.getAsset, path, undefined, props.entry)), alt: alt || '', className, decoding: 'async', ...extra
   }) : null;
   const portraitStyle = value => window.SDSCMSPortrait.style(value);
   const paragraphs = value => text(value).trim().split(/\n\s*\n/).filter(Boolean).map(part => node('p', null, part));
@@ -156,7 +152,7 @@
     node('section', 'research-section shell about-research', node('div', 'section-heading', labelEdit(ctx, 'about.research_heading', node('h1', null, ctx.labels.about.research_heading))), node('div', 'research-list', ...list(data.research).map((area, index) =>
       h('article', { className: 'research-item', style: accent(area.color) }, edit(ctx, `research.${index}.title`, node('h2', 'research-heading', link(area.title, null, area.title))), edit(ctx, `research.${index}.image`, node('div', 'research-visual', image(area.image, area.image_alt, ctx.props))),
         node('div', 'research-copy', edit(ctx, `research.${index}.description`, node('div', 'research-description', ...paragraphs(area.description))), availableTopics(area.publication_topics).length > 0 && edit(ctx, `research.${index}.publication_topics`, labelEdit(ctx, 'about.related_publications', arrowLink(ctx.labels.about.related_publications, 'research-publications')))))))));
-  const publishedNews = () => list(seed.news).filter(post => !post.draft).slice().sort((a, b) => text(b.date).localeCompare(text(a.date)));
+  const publishedNews = () => list(seed.news).filter(post => !post.draft).sort((a, b) => text(b.date).localeCompare(text(a.date)));
   const newsCover = (post, props, target) => window.SDSCMSNewsCover.render(post, target,
     path => String(window.SDSCMSMedia.resolveAsset(props.getAsset, path, undefined, props.entry)));
   const newsDate = value => {

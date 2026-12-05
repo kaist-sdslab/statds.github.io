@@ -1,9 +1,9 @@
 (() => {
+  const { entryKey, previewSettings } = SDSCMS;
   const controlInstance = control => control?.getWrappedInstance?.() || control;
   // Decap passes an entry snapshot to controls; broadcast live Group changes.
   const listeners = new Set();
   let current = null;
-  const entryKey = props => `${props.entry?.get('collection')}:${props.entry?.get('path') || props.entry?.get('slug') || 'new'}`;
   const group = props => current?.key === entryKey(props) ? current.group : props.entry?.getIn(['data', 'group']);
   const publishGroup = (props, value = props.value) => {
     const key = entryKey(props);
@@ -34,8 +34,7 @@
   });
   const visible = props => props.field.get('groups').includes(group(props));
   const plain = value => value?.toJS ? value.toJS() : value || {};
-  const seed = JSON.parse(document.getElementById('cms-preview-settings').textContent).data;
-  const roster = new Map(seed.people.map(person => [person._slug, person]));
+  const roster = new Map(previewSettings.data.people.map(person => [person._slug, person]));
   const utf8 = new TextEncoder();
   const entrySlug = entry => entry?.get('slug') || '';
   const keyForMember = person => {

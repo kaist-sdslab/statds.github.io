@@ -1,2 +1,6 @@
 {{- $posts := (where site.RegularPages "Section" "news").ByDate.Reverse -}}
+{{- if .pinned_first -}}
+  {{- $pinned := where $posts "Params.pinned" true -}}
+  {{- $posts = $pinned | collections.Append (where $posts "Params.pinned" "!=" true) -}}
+{{- end -}}
 {{- return $posts -}}

@@ -1,7 +1,7 @@
 (() => {
   const photos = new Map();
   const listeners = new Set();
-  const entryKey = props => `${props.entry?.get('collection')}:${props.entry?.get('path') || props.entry?.get('slug') || 'new'}`;
+  const { entryKey } = SDSCMS;
   const clamp = (value, min, max, fallback) => Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
   const frame = value => {
     const data = value?.toJS ? value.toJS() : value || {};
@@ -81,7 +81,7 @@
     render() {
       const key = entryKey(this.props);
       const path = photos.has(key) ? photos.get(key) : this.props.entry?.getIn(['data', 'photo']);
-      const source = path ? String(window.SDSCMSMedia.resolveAsset(this.props.getAsset, path)) : '';
+      const source = path ? String(window.SDSCMSMedia.resolveAsset(this.props.getAsset, path, undefined, this.props.entry)) : '';
       return h(FrameEditor, {
         id: this.props.forID,
         ref: editor => { this.frameEditor = editor; },

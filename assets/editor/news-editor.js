@@ -7,16 +7,16 @@ import { NodeSelection } from '@tiptap/pm/state';
 import MarkdownIt from 'markdown-it';
 import { ImageRow, NormalizeImageRows, setImageWidth, beginImageDrag, beginImageResize, moveImageWithKey, layoutAttributes } from './image-layout.js';
 import { share } from './image-resize.js';
-export { arrangeDocument, dropImage, locateDrop, setImageWidth, setLayoutWidth } from './image-layout.js';
+export { dropImage, setImageWidth, setLayoutWidth } from './image-layout.js';
 
 const markdown = new MarkdownIt({ html: false, breaks: false });
-export const align = value => ['left', 'center', 'right', 'justify'].includes(value) ? value : 'left';
-export const imageAlign = value => ['left', 'center', 'right'].includes(value) ? value : 'center';
-export const width = value => Math.round(Math.max(10, Math.min(100, Number(value) || 100)));
+const align = value => ['left', 'center', 'right', 'justify'].includes(value) ? value : 'left';
+const imageAlign = value => ['left', 'center', 'right'].includes(value) ? value : 'center';
+const width = value => Math.round(Math.max(10, Math.min(100, Number(value) || 100)));
 const cap = value => Math.max(0, Math.min(2400, Math.round(Number(value) || 0)));
-export const fonts = { sans: 'Arial, sans-serif', serif: 'Georgia, serif', mono: 'monospace' };
+const fonts = { sans: 'Arial, sans-serif', serif: 'Georgia, serif', mono: 'monospace' };
 export const fontSize = value => Math.max(10, Math.min(72, parseInt(value, 10) || 16));
-export const textStyle = attrs => [fonts[attrs.fontFamily] ? `font-family:${fonts[attrs.fontFamily]}` : '', attrs.fontSize ? `font-size:${fontSize(attrs.fontSize)}px` : '', /^#[\da-f]{6}$/i.test(attrs.color) ? `color:${attrs.color}` : ''].filter(Boolean).join(';');
+const textStyle = attrs => [fonts[attrs.fontFamily] ? `font-family:${fonts[attrs.fontFamily]}` : '', attrs.fontSize ? `font-size:${fontSize(attrs.fontSize)}px` : '', /^#[\da-f]{6}$/i.test(attrs.color) ? `color:${attrs.color}` : ''].filter(Boolean).join(';');
 const Typography = Mark.create({
   name: 'textStyle',
   addAttributes() { return {
@@ -166,14 +166,20 @@ export function renderDocument(doc, resolve = src => src) {
     const cls = (attrs.textAlign ? ` class="news-text-${align(attrs.textAlign)}"` : '') + (blockStyle ? ` style="${blockStyle}"` : '');
     switch (node.type) {
       case 'doc': return children();
-      case 'imageRow': { const layout = layoutAttributes(attrs); return `<div class="${layout.class}" style="${layout.style}" data-news-image-layout="${attrs.direction === 'column' ? 'column' : 'row'}">${children()}</div>`; }
+      case 'imageRow': {
+        const layout = layoutAttributes(attrs);
+        return `<div class="${layout.class}" style="${layout.style}" data-news-image-layout="${layout['data-news-image-layout']}">${children()}</div>`;
+      }
       case 'text': {
         let result = escape(node.text);
         for (const mark of node.marks || []) {
           const tag = { bold: 'strong', italic: 'em', strike: 's', code: 'code', underline: 'u' }[mark.type];
           if (tag) result = `<${tag}>${result}</${tag}>`;
           else if (mark.type === 'textStyle') result = `<span style="${textStyle(mark.attrs || {})}">${result}</span>`;
-          else if (mark.type === 'link' && safeLink(mark.attrs?.href)) result = `<a href="${escape(safeLink(mark.attrs.href))}">${result}</a>`;
+          else if (mark.type === 'link') {
+            const href = safeLink(mark.attrs?.href);
+            if (href) result = `<a href="${escape(href)}">${result}</a>`;
+          }
         }
         return result;
       }
@@ -282,5 +288,5 @@ export function createEditor({ element, value, defaultAlignment = 'left', coverI
   }
   return new Editor({ element, extensions: [StarterKit.configure({ link: { openOnClick: false }, underline: false }), Typography, ParagraphLayout, ImageRow, NormalizeImageRows, LayoutImage.configure({ resolveAsset }), TextAlign.configure({ types: ['heading', 'paragraph'], defaultAlignment: 'left' }), TableKit.configure({ table: { resizable: false } })],
     content, editorProps: { attributes: { class: 'sds-news-input', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'News article body' } },
-    onUpdate: ({ editor }) => onUpdate(serialize(editor.getJSON())), onSelectionUpdate: ({ editor }) => onSelection(editor), onTransaction: ({ editor }) => onSelection(editor) });
+    onUpdate: ({ editor }) => onUpdate(serialize(editor.getJSON())), onTransaction: ({ editor }) => onSelection(editor) });
 }

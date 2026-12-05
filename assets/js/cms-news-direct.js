@@ -63,11 +63,9 @@
     },
     componentDidUpdate(previous, previousState = this.state) {
       if (this.state.loadState !== 'ready') return;
-      if (previousState.loadState !== 'ready') this.mountEditor(this.props.value || '');
-      else if (previous.entry?.get('path') !== this.props.entry?.get('path')) { this.destroyEditor(); this.mountEditor(this.props.value || ''); }
-      else if (previous.value !== this.props.value && this.props.value !== this.lastSent) {
-        this.destroyEditor(); this.mountEditor(this.props.value || '');
-      }
+      const changedEntry = previous.entry?.get('path') !== this.props.entry?.get('path');
+      const changedSource = previous.value !== this.props.value && this.props.value !== this.lastSent;
+      if (previousState.loadState !== 'ready' || changedEntry || changedSource) this.mountEditor(this.props.value || '');
       const path = this.props.mediaPaths?.get(this.mediaID);
       if (path && path !== previous.mediaPaths?.get(this.mediaID) && this.editor) {
         const position = Math.min(this.insertPosition ?? this.editor.state.selection.from, this.editor.state.doc.content.size);
@@ -85,11 +83,17 @@
     componentWillUnmount() { this.unsubscribe?.(); this.destroyEditor(); this.props.onRemoveMediaControl?.(this.mediaID); },
     destroyEditor() { this.editor?.destroy(); this.editor = null; this.activeEditor = null; },
     mountEditor(value) {
+      this.destroyEditor();
+      this.lastSent = undefined;
+      this.insertPosition = undefined;
+      this.linkRange = null;
+      this.fontSelection = null;
+      const freshState = { link: null, fontDraft: null, coverPhoto: 0 };
       try {
         this.editor = api.createEditor({ element: this.host, value, defaultAlignment: this.props.entry?.getIn(['data', 'body_alignment']) || 'left', coverImage: this.props.entry?.getIn(['data', 'image']) || '', coverAlt: this.props.entry?.getIn(['data', 'image_alt']) || '', resolveAsset: path => resolve(this.props, path),
           onUpdate: next => { this.lastSent = next; this.props.onChange(next); }, onSelection: editor => { this.activeEditor = editor; this.setState(state => ({ revision: state.revision + 1 })); } });
-        this.activeEditor = this.editor; this.setState({ error: '' });
-      } catch (error) { this.setState({ error: error.message }); }
+        this.activeEditor = this.editor; this.setState({ ...freshState, error: '' });
+      } catch (error) { this.setState({ ...freshState, error: error.message }); }
     },
     focus() { this.editor?.commands.focus(); },
     getValidateValue() { return this.lastSent ?? this.props.value; },
@@ -101,14 +105,17 @@
     imageAttribute(name, value) { this.editor?.commands.updateAttributes('image', { [name]: value }); },
     typography(name, value) { this.command('setMark', 'textStyle', { [name]: value }); },
     beginFontSize(event) {
+      if (!this.editor) return;
       this.fontSelection = { from: this.editor.state.selection.from, to: this.editor.state.selection.to };
       this.setState({ fontDraft: event.target.value });
     },
     updateFontSize(event) {
+      if (!this.editor) return;
       const value = event.target.value; this.setState({ fontDraft: value });
       if (value === '' || (+value >= 10 && +value <= 72)) api.applyFontSize(this.editor, value === '' ? null : +value, this.fontSelection || this.editor.state.selection);
     },
     finishFontSize(event) {
+      if (!this.editor) return;
       const value = event.target.value;
       api.applyFontSize(this.editor, value === '' ? null : api.fontSize(value), this.fontSelection || this.editor.state.selection);
       this.fontSelection = null; this.setState({ fontDraft: null });
@@ -170,7 +177,8 @@
       const layout = selectedLayout ? selected : selectedImage && editor.state.selection.$from.parent.type.name === 'imageRow' ? editor.state.selection.$from.parent : null;
       const banner = selectedLayout ? layout.attrs.cover : attrs.cover;
       const layoutPos = layout ? selectedLayout ? editor.state.selection.from : editor.state.selection.$from.before() : null;
-      const disabled = !!this.props.isDisabled;
+      const disabled = !editor || !!this.props.isDisabled;
+      const textDisabled = disabled || mediaSelected;
       const button = (label, action, active = false, title = label) => h('button', { key: title, type: 'button', title, 'aria-label': title, 'aria-pressed': active, disabled: disabled || mediaSelected && ['Bold', 'Italic', 'Link', 'Bullet list', 'Numbered list'].includes(title),
         onMouseDown: event => event.preventDefault(), onClick: action }, label);
       const alignment = value => this.command('setTextAlign', value);
@@ -178,11 +186,11 @@
         h('div', { className: 'sds-editor-toolbar', role: 'toolbar', 'aria-label': 'Article formatting' },
           button('B', () => this.command('toggleBold'), !!editor?.isActive('bold'), 'Bold'),
           button('I', () => this.command('toggleItalic'), !!editor?.isActive('italic'), 'Italic'),
-          h('select', { 'aria-label': 'Paragraph or heading', disabled: mediaSelected, value: editor?.isActive('heading') ? editor.getAttributes('heading').level : 'paragraph', onChange: event => event.target.value === 'paragraph' ? this.command('setParagraph') : this.command('setHeading', { level: Number(event.target.value) }) },
+          h('select', { 'aria-label': 'Paragraph or heading', disabled: textDisabled, value: editor?.isActive('heading') ? editor.getAttributes('heading').level : 'paragraph', onChange: event => event.target.value === 'paragraph' ? this.command('setParagraph') : this.command('setHeading', { level: Number(event.target.value) }) },
             h('option', { value: 'paragraph' }, 'Paragraph'), ...[1, 2, 3, 4, 5, 6].map(level => h('option', { key: level, value: level }, `Heading ${level}`))),
-          h('label', null, 'Size ', h('input', { type: 'number', min: 10, max: 72, disabled: mediaSelected, value: this.state.fontDraft ?? editor?.getAttributes('textStyle').fontSize ?? '', placeholder: 'Auto', 'aria-label': 'Font size in pixels', onFocus: event => this.beginFontSize(event), onChange: event => this.updateFontSize(event), onBlur: event => this.finishFontSize(event) })),
-          h('input', { type: 'color', 'aria-label': 'Text color', disabled: mediaSelected, value: editor?.getAttributes('textStyle').color || '#263442', onChange: event => this.typography('color', event.target.value) }),
-          h('select', { 'aria-label': 'Line spacing', disabled: mediaSelected, value: editor?.getAttributes(editor.isActive('heading') ? 'heading' : 'paragraph').lineHeight || '', onChange: event => this.command('updateAttributes', editor.isActive('heading') ? 'heading' : 'paragraph', { lineHeight: event.target.value || null }) }, h('option', { value: '' }, 'Line spacing'), ...['1.2', '1.5', '1.8', '2'].map(value => h('option', { key: value, value }, value))),
+          h('label', null, 'Size ', h('input', { type: 'number', min: 10, max: 72, disabled: textDisabled, value: this.state.fontDraft ?? editor?.getAttributes('textStyle').fontSize ?? '', placeholder: 'Auto', 'aria-label': 'Font size in pixels', onFocus: event => this.beginFontSize(event), onChange: event => this.updateFontSize(event), onBlur: event => this.finishFontSize(event) })),
+          h('input', { type: 'color', 'aria-label': 'Text color', disabled: textDisabled, value: editor?.getAttributes('textStyle').color || '#263442', onChange: event => this.typography('color', event.target.value) }),
+          h('select', { 'aria-label': 'Line spacing', disabled: textDisabled, value: editor?.getAttributes(editor.isActive('heading') ? 'heading' : 'paragraph').lineHeight || '', onChange: event => this.command('updateAttributes', editor.isActive('heading') ? 'heading' : 'paragraph', { lineHeight: event.target.value || null }) }, h('option', { value: '' }, 'Line spacing'), ...['1.2', '1.5', '1.8', '2'].map(value => h('option', { key: value, value }, value))),
           button('• List', () => this.command('toggleBulletList'), !!editor?.isActive('bulletList'), 'Bullet list'),
           button('1. List', () => this.command('toggleOrderedList'), !!editor?.isActive('orderedList'), 'Numbered list'),
           ...(!mediaSelected ? ['left', 'center', 'right', 'justify'] : []).map(value => button(value[0].toUpperCase() + value.slice(1), () => alignment(value), !!editor?.isActive({ textAlign: value }), `Align ${value}`)),

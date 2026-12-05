@@ -27,7 +27,7 @@
     // instance so selecting media also delivers updated controlMedia props.
     getWrappedInstance() { return this.control; },
     render() {
-      const getAsset = (value, field) => resolveAsset(this.props.getAsset, value, field);
+      const getAsset = (value, field) => resolveAsset(this.props.getAsset, value, field, this.props.entry);
       return h('div', { id: this.props.forID, tabIndex: -1, className: 'cms-media-focus' },
         h(image.control, { ...this.props, getAsset, ref: control => { this.control = control; } }));
     }

@@ -11,6 +11,19 @@ function environment(loadEditor = true) {
   if (loadEditor) dom.window.eval(fs.readFileSync(path.join(__dirname, '../assets/vendor/news-editor.js'), 'utf8'));
   return { dom, window: dom.window, api: dom.window.SDSNewsEditor };
 }
+function mountNewsControl(window, props) {
+  let definition;
+  window.CMS = { registerWidget: (_, control) => { definition = control; } };
+  window.createClass = x => x; window.h = (type, props, ...children) => ({ type, props, children });
+  window.SDSCMSMedia = { resolveAsset: (_, src) => src };
+  window.SDSCMSPortrait = { FrameEditor() {} };
+  window.eval(fs.readFileSync(path.join(__dirname, '../assets/js/cms-news-cover.js'), 'utf8'));
+  window.eval(fs.readFileSync(path.join(__dirname, '../assets/js/cms-news-direct.js'), 'utf8'));
+  const instance = { props, host: window.document.getElementById('editor'), state: definition.getInitialState(), setState(patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); } };
+  for (const [name, value] of Object.entries(definition)) if (typeof value === 'function') instance[name] = value.bind(instance);
+  instance.componentDidMount();
+  return instance;
+}
 test('text alignment updates the editable document itself and survives saving', () => {
   const { dom, window, api } = environment(); let saved;
   const editor = api.createEditor({ element: window.document.getElementById('editor'), value: 'Original **bold** text.', resolveAsset: x => x, onUpdate: value => { saved = value; }, onSelection: () => {} });
@@ -20,6 +33,18 @@ test('text alignment updates the editable document itself and survives saving', 
   assert(window.document.querySelector('strong'));
   assert.equal(window.document.querySelectorAll('[contenteditable="true"]').length, 1);
   assert.equal(window.document.querySelectorAll('textarea').length, 0);
+  editor.destroy(); dom.window.close();
+});
+test('the toolbar refreshes once when a transaction changes the selection', () => {
+  const { dom, window, api } = environment(); let selectionUpdates = 0;
+  const editor = api.createEditor({ element: window.document.getElementById('editor'), value: 'Original text.', resolveAsset: src => src, onUpdate: () => {}, onSelection: () => { selectionUpdates++; } });
+  selectionUpdates = 0;
+  editor.commands.setTextSelection(5);
+  assert.equal(editor.state.selection.from, 5);
+  assert.equal(selectionUpdates, 1);
+  editor.commands.toggleBold();
+  assert.equal(editor.state.selection.from, 5);
+  assert.equal(selectionUpdates, 2);
   editor.destroy(); dom.window.close();
 });
 test('image selection exposes a resize handle and width/position update the input DOM', () => {
@@ -53,18 +78,11 @@ test('previous layout blocks become directly editable text/images and unsafe tex
   editor.destroy(); dom.window.close();
 });
 test('the News widget consumes repeat Media Library selections and frames the cover below the article', () => {
-  const { dom, window, api } = environment(); let definition, opened, cleared, saved;
-  window.CMS = { registerWidget: (_, control) => { definition = control; } };
-  window.createClass = x => x; window.h = (type, props, ...children) => ({ type, props, children });
-  window.SDSCMSMedia = { resolveAsset: (_, src) => src };
-  window.SDSCMSPortrait = { FrameEditor() {} };
-  window.eval(fs.readFileSync(path.join(__dirname, '../assets/js/cms-news-cover.js'), 'utf8'));
-  window.eval(fs.readFileSync(path.join(__dirname, '../assets/js/cms-news-direct.js'), 'utf8'));
+  const { dom, window, api } = environment(); let opened, cleared, saved;
   const props = { value: 'Existing text.', entry: { get: () => 'test.md', getIn: keys => keys[1] === 'body_alignment' ? 'left' : '' }, field: {}, getAsset: x => x, mediaPaths: new Map(),
     onChange: value => { saved = value; }, onOpenMediaLibrary: options => { opened = options; }, onRemoveInsertedMedia: id => { cleared = id; }, onRemoveMediaControl: () => {} };
-  const instance = { props, host: window.document.getElementById('editor'), state: definition.getInitialState(), setState(patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); } };
-  for (const [name, value] of Object.entries(definition)) if (typeof value === 'function') instance[name] = value.bind(instance);
-  instance.componentDidMount(); instance.editor.commands.setTextSelection(2); instance.openImage();
+  const instance = mountNewsControl(window, props);
+  instance.editor.commands.setTextSelection(2); instance.openImage();
   assert.equal(opened.forImage, true); assert.equal(opened.allowMultiple, false);
   assert.equal(opened.privateUpload, undefined);
   const before = instance.props; instance.props = { ...props, mediaPaths: new Map([[opened.controlID, '/media/new.jpg']]) }; instance.componentDidUpdate(before);
@@ -120,6 +138,45 @@ test('the News widget consumes repeat Media Library selections and frames the co
   enable(0, false);
   assert.equal(firstPhotoFrames().home, undefined);
   assert.equal(firstPhotoFrames().list.zoom, 2);
+  instance.componentWillUnmount(); dom.window.close();
+});
+
+test('the News widget validates the new article after switching entries', () => {
+  const { dom, window } = environment(); let saved;
+  const props = (path, value) => ({ value, entry: { get: () => path, getIn: () => undefined }, field: {}, mediaPaths: new Map(), onChange: next => { saved = next; } });
+  const first = props('first.md', 'First article.');
+  const instance = mountNewsControl(window, first);
+  instance.editor.commands.insertContent('Edited ');
+  assert.equal(instance.getValidateValue(), saved);
+  instance.props = props('second.md', 'Second article.');
+  instance.componentDidUpdate(first);
+  assert.equal(instance.editor.getText(), 'Second article.');
+  assert.equal(instance.getValidateValue(), 'Second article.');
+  instance.componentWillUnmount(); dom.window.close();
+});
+
+test('an unsupported News article keeps its source editable while formatting is disabled', () => {
+  const { dom, window } = environment(); let saved;
+  const value = '{{< unsupported-shortcode >}}';
+  const props = { value, entry: { get: () => 'legacy.md', getIn: () => undefined }, field: {}, mediaPaths: new Map(), onChange: next => { saved = next; } };
+  const instance = mountNewsControl(window, props);
+  const editor = () => instance.render().children[0];
+  const toolbar = editor().children.find(child => child?.props?.className === 'sds-editor-toolbar');
+  const size = toolbar.children.flatMap(child => child?.children || []).find(child => child?.props?.['aria-label'] === 'Font size in pixels');
+  assert.equal(size.props.disabled, true);
+  const sizeEvent = { target: { value: '16' } };
+  assert.doesNotThrow(() => size.props.onFocus(sizeEvent));
+  assert.doesNotThrow(() => size.props.onChange(sizeEvent));
+  assert.doesNotThrow(() => size.props.onBlur(sizeEvent));
+  const error = editor().children.find(child => child?.props?.className === 'sds-editor-error');
+  const source = error.children.find(child => child?.type === 'textarea');
+  assert.equal(source.props.value, value);
+  source.props.onChange({ target: { value: 'Recovered article.' } });
+  assert.equal(saved, 'Recovered article.');
+  instance.props = { ...props, value: saved };
+  instance.componentDidUpdate(props);
+  assert.equal(instance.editor.getText(), 'Recovered article.');
+  assert.equal(instance.isValid(), true);
   instance.componentWillUnmount(); dom.window.close();
 });
 

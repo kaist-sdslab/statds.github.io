@@ -17,16 +17,7 @@
   <script>window.CMS_MANUAL_INIT = true;</script>
   {{ $cmsScript := resources.Get "vendor/decap-cms.js" | fingerprint }}
   <script src="{{ $cmsScript.RelPermalink }}" integrity="{{ $cmsScript.Data.Integrity }}"></script>
-  {{ $colorsScript := resources.Get "js/cms-colors.js" | minify | fingerprint }}
-  <script src="{{ $colorsScript.RelPermalink }}" integrity="{{ $colorsScript.Data.Integrity }}"></script>
   <script id="cms-media-settings" type="application/json">{{ dict "basePath" site.Home.RelPermalink | jsonify | safeJS }}</script>
-  {{ $mediaScript := resources.Get "js/cms-media.js" | minify | fingerprint }}
-  <script src="{{ $mediaScript.RelPermalink }}" integrity="{{ $mediaScript.Data.Integrity }}"></script>
-  {{ $directVendor := resources.Get "vendor/news-editor.js" | fingerprint }}
-  {{ $directWidget := slice (resources.Get "js/cms-news-cover.js") (resources.Get "js/cms-news-direct.js") | resources.Concat "js/cms-news-controls.js" | minify | fingerprint }}
-  <script src="{{ $directWidget.RelPermalink }}" integrity="{{ $directWidget.Data.Integrity }}" data-editor-src="{{ $directVendor.RelPermalink }}" data-editor-integrity="{{ $directVendor.Data.Integrity }}"></script>
-  {{ $portraitScript := resources.Get "js/cms-portrait.js" | minify | fingerprint }}
-  <script src="{{ $portraitScript.RelPermalink }}" integrity="{{ $portraitScript.Data.Integrity }}"></script>
   {{ $catalog := partialCached "publications/topic-catalog.html" site }}
   <script id="publication-tag-catalog" type="application/json">{{ $catalog.topics | jsonify | safeJS }}</script>
   {{ $previewStyles := slice }}
@@ -35,17 +26,13 @@
   {{ end }}
   {{ $previewStyle := $previewStyles | resources.Concat "css/cms-site-preview.css" | minify | fingerprint }}
   <script id="cms-preview-settings" type="application/json">{{ dict "data" (partial "cms/preview-data.html" .) "styles" (slice $previewStyle.RelPermalink) | jsonify | safeJS }}</script>
-  {{ $peopleScript := resources.Get "js/cms-people.js" | minify | fingerprint }}
-  <script src="{{ $peopleScript.RelPermalink }}" integrity="{{ $peopleScript.Data.Integrity }}"></script>
-  {{ $tagSelection := resources.Get "js/cms-tag-selection.js" | minify | fingerprint }}
-  <script src="{{ $tagSelection.RelPermalink }}" integrity="{{ $tagSelection.Data.Integrity }}"></script>
-  {{ $studentTags := resources.Get "js/cms-student-tags.js" | minify | fingerprint }}
-  <script src="{{ $studentTags.RelPermalink }}" integrity="{{ $studentTags.Data.Integrity }}"></script>
-  {{ $focusScript := resources.Get "js/cms-focus.js" | minify | fingerprint }}
-  <script src="{{ $focusScript.RelPermalink }}" integrity="{{ $focusScript.Data.Integrity }}"></script>
-  {{ $previewScript := slice (resources.Get "js/pagination.js") (resources.Get "js/cms-preview.js") | resources.Concat "js/cms-site-preview.js" | minify | fingerprint }}
-  <script src="{{ $previewScript.RelPermalink }}" integrity="{{ $previewScript.Data.Integrity }}"></script>
-  {{ $tagsScript := resources.Get "js/cms-tags.js" | minify | fingerprint }}
-  <script src="{{ $tagsScript.RelPermalink }}" integrity="{{ $tagsScript.Data.Integrity }}"></script>
+  {{ $widgetScripts := slice }}
+  {{/* Register previews and controls before cms-tags calls CMS.init(). */}}
+  {{ range slice "cms-common" "cms-colors" "cms-media" "cms-news-cover" "cms-news-direct" "cms-portrait" "cms-people" "cms-tag-selection" "cms-student-tags" "cms-focus" "pagination" "cms-preview" "cms-tags" }}
+    {{ $widgetScripts = $widgetScripts | append (resources.Get (printf "js/%s.js" .)) }}
+  {{ end }}
+  {{ $widgets := $widgetScripts | resources.Concat "js/cms-widgets.js" | minify | fingerprint }}
+  {{ $directVendor := resources.Get "vendor/news-editor.js" | fingerprint }}
+  <script src="{{ $widgets.RelPermalink }}" integrity="{{ $widgets.Data.Integrity }}" data-editor-src="{{ $directVendor.RelPermalink }}" data-editor-integrity="{{ $directVendor.Data.Integrity }}"></script>
 </body>
 </html>

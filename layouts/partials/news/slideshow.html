@@ -1,17 +1,19 @@
 {{ $settings := .Params.slideshow }}
 {{ $eligible := slice }}
-{{ range partial "news/posts.html" . }}
-  {{ $cover := partial "news/cover-data.html" . }}
-  {{ if and $cover.image (ne .Params.show_in_slideshow false) }}{{ $eligible = $eligible | append . }}{{ end }}
+{{ range partial "news/posts.html" dict }}
+  {{ if ne .Params.show_in_slideshow false }}
+    {{ $cover := partialCached "news/cover-data.html" . .RelPermalink }}
+    {{ if $cover.image }}{{ $eligible = $eligible | append (dict "post" . "cover" $cover) }}{{ end }}
+  {{ end }}
 {{ end }}
 {{ $posts := first (int ($settings.limit | default 5)) $eligible }}
 <div class="home-hero-gallery" data-reveal>
   {{ if $posts }}
   <div class="news-slideshow" data-slideshow data-interval="{{ $settings.interval | default 5 }}" role="region" aria-roledescription="carousel" aria-label="Lab photos">
     <div class="news-slides">
-    {{ range $index, $post := $posts }}
+    {{ range $index, $slide := $posts }}
       <article class="news-slide" data-slide{{ if gt $index 0 }} hidden inert aria-hidden="true"{{ end }} role="group" aria-roledescription="slide" aria-label="{{ add $index 1 }} / {{ len $posts }}">
-        <a class="news-slide-image" href="{{ .RelPermalink }}" aria-label="{{ .Title }}">{{ partial "news/cover.html" (dict "post" . "hero" true "eager" (eq $index 0) "frame_context" "home") }}</a>
+        <a class="news-slide-image" href="{{ $slide.post.RelPermalink }}" aria-label="{{ $slide.post.Title }}">{{ partial "news/cover.html" (dict "cover" $slide.cover "hero" true "eager" (eq $index 0) "frame_context" "home") }}</a>
       </article>
     {{ end }}
     </div>
@@ -20,7 +22,7 @@
       <button type="button" class="slide-arrow slide-arrow-previous" data-slide-step="-1" aria-label="Previous slide"><span aria-hidden="true">‹</span></button>
       <button type="button" class="slide-arrow slide-arrow-next" data-slide-step="1" aria-label="Next slide"><span aria-hidden="true">›</span></button>
       <div class="slide-indicators" role="group" aria-label="Choose a slide">
-        {{ range $index, $post := $posts }}<button type="button" data-slide-to="{{ $index }}" aria-label="Slide {{ add $index 1 }} of {{ len $posts }}, {{ .Title }}" aria-pressed="{{ eq $index 0 }}"></button>{{ end }}
+        {{ range $index, $slide := $posts }}<button type="button" data-slide-to="{{ $index }}" aria-label="Slide {{ add $index 1 }} of {{ len $posts }}, {{ $slide.post.Title }}" aria-pressed="{{ eq $index 0 }}"></button>{{ end }}
       </div>
     </div>
     {{ end }}

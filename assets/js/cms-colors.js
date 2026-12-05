@@ -1,9 +1,8 @@
 (() => {
   const original = CMS.getWidget('color');
   const hex = value => {
-    if (/^#[0-9a-f]{6}$/i.test(value || '')) return value;
-    if (/^#[0-9a-f]{3}$/i.test(value || '')) return '#' + [...value.slice(1)].map(char => char + char).join('');
-    return '#285c9b';
+    const color = SDSCMS.topicColor(value);
+    return color.length === 4 ? '#' + [...color.slice(1)].map(char => char + char).join('') : color;
   };
   CMS.registerWidget({
     name: 'color', schema: original.schema, previewComponent: original.preview,
