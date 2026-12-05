@@ -3,6 +3,7 @@ baseURL: https://statds.kaist.ac.kr/
 defaultContentLanguage: en
 locale: en-US
 timeZone: Asia/Seoul
+timeout: 120s
 enableRobotsTXT: true
 disableKinds: [taxonomy, term, RSS]
 outputs:

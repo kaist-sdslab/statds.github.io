@@ -7,15 +7,18 @@
   <div class="news-cover-group{{ if $column }} news-cover-group-column{{ end }}"{{ with $cover.weight }} style="{{ printf "--cover-share:%v" . | safeCSS }}"{{ end }}>
     {{- range .images -}}
       {{- $width := $.width -}}
-      {{- $share := 1.0 -}}
-      {{- if not $column -}}
-        {{- $share = div .weight $total -}}
-        {{- /* Keep a minimum for cover crops even when an image has a narrow tile. */ -}}
-        {{- $minimum := 192 -}}
-        {{- if $.hero -}}{{- $minimum = 960 -}}{{- end -}}
-        {{- $width = int (math.Min $.width (math.Max $minimum (math.Ceil (mul $.width $share)))) -}}
+      {{- $share := $.share | default 1.0 -}}
+      {{- $heightShare := $.height_share | default 1.0 -}}
+      {{- $tile := div .weight $total -}}
+      {{- if $column -}}
+        {{- $heightShare = mul $heightShare $tile -}}
+      {{- else -}}
+        {{- $share = mul $share $tile -}}
+        {{- if not $.hero -}}
+          {{- $width = int (math.Min $.width (math.Max 192 (math.Ceil (mul $.width $tile)))) -}}
+        {{- end -}}
       {{- end -}}
-      {{- partial "news/cover.html" (dict "cover" . "width" $width "widths" $.widths "hero" $.hero "share" (mul (default 1.0 $.share) $share) "eager" $.eager "frame_context" $.frame_context) -}}
+      {{- partial "news/cover.html" (dict "cover" . "width" $width "hero" $.hero "share" $share "height_share" $heightShare "eager" $.eager "frame_context" $.frame_context) -}}
     {{- end -}}
   </div>
 {{- else -}}

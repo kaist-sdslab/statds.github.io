@@ -887,7 +887,7 @@ collections:
     name: body
     widget: news-body
     hint: Set a photo or group as the banner to preview and adjust the Home and News list frames below the article.
-      Drag one group beside another to combine them. Resize photos near the same width or height to align them.
+      Drag one group beside another to combine them. For side-by-side photos, drag a resize handle up or down to match heights.
 - name: software
   label: Softwares
   label_singular: Software entry

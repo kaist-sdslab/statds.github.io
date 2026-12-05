@@ -2,32 +2,23 @@
   const root = document.querySelector('[data-news]');
   if (!root) return;
   const cards = [...root.querySelectorAll('[data-news-card]')];
-  const pager = root.querySelector('[data-news-pagination]');
-  const pages = root.querySelector('[data-news-pages]');
-  const previous = root.querySelector('[data-news-prev]');
-  const next = root.querySelector('[data-news-next]');
+  const count = root.querySelector('[data-news-count]');
   const size = Math.max(1, Number(root.dataset.pageSize) || 8);
   const params = new URLSearchParams(location.search);
   let page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
+  const renderPages = SDSPagination.connect(root.querySelector('[data-pagination]'), number => {
+    if (number === page) return;
+    page = number;
+    render(true);
+    count.focus({ preventScroll: true });
+    count.scrollIntoView({ block: 'start' });
+  }, number => `${root.dataset.pageLabel} ${number}`);
   const render = (updateURL = false) => {
     const totalPages = Math.max(1, Math.ceil(cards.length / size));
     page = Math.min(Math.max(page, 1), totalPages);
     const visible = new Set(cards.slice((page - 1) * size, page * size));
     cards.forEach(card => { card.hidden = !visible.has(card); });
-    pager.hidden = totalPages <= 1;
-    previous.disabled = page === 1;
-    next.disabled = page === totalPages;
-    pages.replaceChildren();
-    const slots = new Set([1, totalPages, page - 1, page, page + 1].filter(n => n >= 1 && n <= totalPages));
-    let last = 0;
-    [...slots].sort((a, b) => a - b).forEach(number => {
-      if (last && number - last > 1) { const gap = document.createElement('span'); gap.textContent = '…'; pages.append(gap); }
-      const button = document.createElement('button');
-      button.type = 'button'; button.textContent = number; button.dataset.page = number;
-      button.setAttribute('aria-label', `${root.dataset.pageLabel} ${number}`);
-      if (number === page) button.setAttribute('aria-current', 'page');
-      pages.append(button); last = number;
-    });
+    renderPages(page, totalPages);
     if (updateURL) {
       const url = new URL(location.href);
       url.searchParams.delete('q');
@@ -35,11 +26,7 @@
       history.replaceState(null, '', url);
     }
   };
-  const move = number => { page = number; render(true); pages.querySelector('[aria-current="page"]')?.focus({ preventScroll: true }); root.scrollIntoView({ block: 'start', behavior: 'auto' }); };
-  previous.addEventListener('click', () => move(page - 1));
-  next.addEventListener('click', () => move(page + 1));
-  pages.addEventListener('click', event => { const button = event.target.closest('[data-page]'); if (button) move(Number(button.dataset.page)); });
   window.addEventListener('popstate', () => { const p = new URLSearchParams(location.search); page = Number.parseInt(p.get('page'), 10) || 1; render(); });
   render();
-  root.querySelector('[data-news-count]').hidden = false;
+  count.hidden = false;
 })();

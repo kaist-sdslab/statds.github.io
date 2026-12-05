@@ -1,0 +1,52 @@
+{{- $image := .resource -}}
+{{- $width := $image.Width -}}
+{{- $height := $image.Height -}}
+{{- $orientation := 1 -}}
+{{- if ge hugo.Version "0.155.3" -}}
+  {{- with $image.Meta -}}{{- $orientation = int .Orientation -}}{{- end -}}
+{{- else -}}
+  {{- with $image.Exif -}}
+    {{- $orientation = int .Tags.Orientation -}}
+  {{- end -}}
+{{- end -}}
+{{- if in (slice 5 6 7 8) $orientation -}}
+  {{- $width = $image.Height -}}
+  {{- $height = $image.Width -}}
+{{- end -}}
+
+{{- $fullSize := $image -}}
+{{- if not (in (slice "image/jpeg" "image/png" "image/webp" "image/avif") $image.MediaType.Type) -}}
+  {{- $fullSize = $image.Filter images.AutoOrient (images.Process (printf "resize %dx webp q95" $width)) -}}
+{{- end -}}
+{{- $fullSizeURL := $fullSize.RelPermalink -}}
+{{- $src := $fullSizeURL -}}
+{{- $sources := slice -}}
+{{- range slice 320 480 640 768 960 1200 1440 1600 1800 2048 2400 2880 3456 -}}
+  {{- if lt . $width -}}
+    {{- $variant := $image.Filter images.AutoOrient (images.Process (printf "resize %dx webp q95" .)) -}}
+    {{- $url := $variant.RelPermalink -}}
+    {{- $sources = $sources | append (printf "%s %dw" $url $variant.Width) -}}
+    {{- if and (le . 1200) (gt $width 1200) -}}{{- $src = $url -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $sources -}}{{- $sources = $sources | append (printf "%s %dw" $fullSizeURL $width) -}}{{- end -}}
+
+{{- $portrait := and (not .weight) (not .frame) (gt $height $width) -}}
+{{- $zoom := 1.0 -}}
+{{- with .frame -}}
+  {{- if isset . "zoom" -}}{{- $zoom = math.Max 1 (math.Min 3 (float .zoom)) -}}{{- end -}}
+{{- end -}}
+{{- $widthFactor := mul (.share | default 1.0) $zoom -}}
+{{- $heightFactor := mul (.height_share | default 1.0) $zoom (div (float $width) $height) -}}
+{{- $mobileHeight := printf "clamp(%gpx, %gvw, %gpx)" (mul 210 $heightFactor) (mul 56 $heightFactor) (mul 330 $heightFactor) -}}
+{{- $desktopHeight := printf "clamp(%gpx, %gvw, %gpx)" (mul 240 $heightFactor) (mul 28 $heightFactor) (mul 350 $heightFactor) -}}
+{{- $fit := cond $portrait "min" "max" -}}
+{{- /* Cover needs enough pixels for both axes, including the edited zoom. Contain uses the smaller axis. */ -}}
+{{- $sizes := delimit (slice
+  (printf "(max-width: 480px) %s(calc(%gvw - %gpx), %s)" $fit (mul 100 $widthFactor) (mul 36 $widthFactor) $mobileHeight)
+  (printf "(max-width: 760px) %s(calc(%gvw - %gpx), %s)" $fit (mul 100 $widthFactor) (mul 48 $widthFactor) $mobileHeight)
+  (printf "(max-width: 1000px) %s(calc(%gvw - %gpx), %s)" $fit (mul 66.667 $widthFactor) (mul 64 $widthFactor) $desktopHeight)
+  (printf "(max-width: 1248px) %s(calc(%gvw - %gpx), %s)" $fit (mul 66.667 $widthFactor) (mul 85.333 $widthFactor) $desktopHeight)
+  (printf "%s(%gpx, %gpx)" $fit (mul 747 $widthFactor) (mul 350 $heightFactor))
+) ", " -}}
+{{- return (dict "src" $src "sources" $sources "sizes" $sizes "width" $width "height" $height "portrait" $portrait) -}}

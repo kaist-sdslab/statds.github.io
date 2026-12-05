@@ -8,7 +8,7 @@
   <header class="news-header"><div><h1 id="news-title">{{ .Title }}</h1><p>{{ .Description }}</p></div>
 
   </header>
-  <p class="news-results" role="status" aria-live="polite" data-news-count hidden>{{ len $posts }} {{ $labels.results }}</p>
+  <p class="news-results" role="status" aria-live="polite" tabindex="-1" data-news-count hidden>{{ len $posts }} {{ $labels.results }}</p>
   <div class="news-list">
   {{ range $sorted }}
     {{ $cover := partial "news/cover-data.html" . }}
@@ -19,6 +19,6 @@
   {{ end }}
   </div>
   {{ if not $posts }}<p class="news-empty">{{ $labels.empty }}</p>{{ end }}
-  <nav class="news-pagination" aria-label="News pagination" data-news-pagination hidden><button type="button" data-news-prev>{{ $labels.previous }}</button><div class="news-page-numbers" data-news-pages></div><button type="button" data-news-next>{{ $labels.next }}</button></nav>
+  {{ partial "pagination.html" (dict "section" "News" "labels" $labels) }}
 </section>
 {{ partial "site/end.html" . }}

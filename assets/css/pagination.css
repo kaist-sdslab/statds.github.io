@@ -1,0 +1,17 @@
+.pagination { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; gap: 8px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; }
+.pagination-numbers { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
+.pagination-numbers > span { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; color: var(--muted); }
+.pagination button { min-width: 36px; min-height: 40px; padding: 6px 10px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--body-text); font: inherit; cursor: pointer; }
+.pagination button[aria-current="page"] { color: var(--accent-blue); border-color: var(--accent-blue-line); background: var(--accent-blue-soft); }
+.pagination button:hover:not(:disabled) { background: var(--accent-blue-soft); color: var(--accent-blue); }
+.pagination button:disabled { opacity: .4; cursor: default; }
+.pagination button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .pagination { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; font-size: 12px; }
+  .pagination-numbers { grid-column: 1 / -1; grid-row: 1; gap: 2px; }
+  .pagination > button:first-child { grid-column: 1; grid-row: 2; justify-self: start; }
+  .pagination > button:last-child { grid-column: 2; grid-row: 2; justify-self: end; }
+  .pagination button { min-width: 28px; min-height: 44px; padding: 6px 4px; }
+  .pagination-numbers button, .pagination-numbers > span { min-width: 24px; }
+}

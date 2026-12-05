@@ -26,10 +26,6 @@ if (typeof document !== 'undefined') (() => {
   const sort = root.querySelector('#publication-sort');
   const count = root.querySelector('[data-result-count]');
   const empty = root.querySelector('[data-empty]');
-  const pagination = root.querySelector('[data-pagination]');
-  const pageNumbers = root.querySelector('[data-page-numbers]');
-  const previousPage = root.querySelector('[data-page-prev]');
-  const nextPage = root.querySelector('[data-page-next]');
   const labels = JSON.parse(root.dataset.labels);
   const label = (name, values = {}) => labels[name].replace(/\{(\w+)\}/g, (placeholder, key) => values[key] ?? placeholder);
   const pageSize = Math.max(1, Math.min(100, Number(labels.page_size) || 10));
@@ -115,41 +111,13 @@ if (typeof document !== 'undefined') (() => {
     topicRow.hidden = !permanentTopics.size && !temporary.length;
     if (restoreFocus) (topicRow.hidden ? query : topicOptions.querySelector('[data-value=""]')).focus({ preventScroll: true });
   };
-  const renderPages = totalPages => {
-    pagination.hidden = totalPages <= 1;
-    previousPage.disabled = state.page === 1;
-    previousPage.dataset.page = String(state.page - 1);
-    nextPage.disabled = state.page === totalPages;
-    nextPage.dataset.page = String(state.page + 1);
-    const fragment = document.createDocumentFragment();
-    let slots;
-    if (totalPages <= 7) {
-      slots = Array.from({ length: totalPages }, (_, index) => index + 1);
-    } else if (state.page <= 4) {
-      slots = [1, 2, 3, 4, 5, '…', totalPages];
-    } else if (state.page >= totalPages - 3) {
-      slots = [1, '…', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
-    } else {
-      slots = [1, '…', state.page - 1, state.page, state.page + 1, '…', totalPages];
-    }
-    for (const page of slots) {
-      if (page === '…') {
-        const gap = document.createElement('span');
-        gap.textContent = page;
-        gap.setAttribute('aria-hidden', 'true');
-        fragment.appendChild(gap);
-        continue;
-      }
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.page = String(page);
-      button.textContent = String(page);
-      button.setAttribute('aria-label', label('page_label', { page }));
-      if (page === state.page) button.setAttribute('aria-current', 'page');
-      fragment.appendChild(button);
-    }
-    pageNumbers.replaceChildren(fragment);
-  };
+  const renderPages = SDSPagination.connect(root.querySelector('[data-pagination]'), page => {
+    if (page === state.page) return;
+    state.page = page;
+    render();
+    count.focus({ preventScroll: true });
+    count.scrollIntoView({ block: 'start' });
+  }, page => label('page_label', { page }));
   const render = (updateURL = true) => {
     renderTopics();
     // Search and filters do not change order. Move nodes only on sort changes.
@@ -181,23 +149,13 @@ if (typeof document !== 'undefined') (() => {
     count.textContent = label(total ? 'count' : 'empty_count', { start: start + 1, end: Math.min(start + pageSize, total), total, noun })
       + (total !== papers.length ? label('total_suffix', { total: papers.length }) : '');
     empty.hidden = total !== 0;
-    renderPages(totalPages);
+    renderPages(state.page, totalPages);
     if (updateURL) writeURL();
   };
   const toggleTopic = value => {
     state.topics = !value ? [] : state.topics.includes(value) ? state.topics.filter(topic => topic !== value) : [...state.topics, value];
   };
   root.addEventListener('click', event => {
-    const pageButton = event.target.closest('button[data-page]');
-    if (pageButton && root.contains(pageButton) && !pageButton.disabled) {
-      const page = Number(pageButton.dataset.page);
-      if (!Number.isSafeInteger(page) || page < 1 || page === state.page) return;
-      state.page = page;
-      render();
-      count.focus({ preventScroll: true });
-      count.scrollIntoView({ block: 'start' });
-      return;
-    }
     const button = event.target.closest('button[data-filter]');
     if (button && root.contains(button)) {
       const key = button.dataset.filter;

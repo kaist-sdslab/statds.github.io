@@ -3,6 +3,16 @@
   const seed = settings.data;
   settings.styles.forEach(url => CMS.registerPreviewStyle(new URL(url, window.location.origin).href));
   const node = (tag, className, ...children) => h(tag, className ? { className } : null, ...children);
+  const pagination = (ctx, { section, page, total, labels, pageLabel }) => {
+    if (total <= 1) return null;
+    const button = (value, text, attributes) => h('button', { type: 'button', onClick: () => ctx.update({ page: value }), ...attributes }, text);
+    return h('nav', { className: 'pagination', 'aria-label': `${section} pages` },
+      button(page - 1, labels.previous, { disabled: page === 1, 'aria-label': `Previous ${section.toLowerCase()} page` }),
+      node('span', 'pagination-numbers', ...SDSPagination.slots(page, total).map((value, index) => value === '…'
+        ? h('span', { key: `gap-${index}`, 'aria-hidden': true }, value)
+        : button(value, value, { key: value, 'aria-current': value === page ? 'page' : undefined, 'aria-label': pageLabel(value) }))),
+      button(page + 1, labels.next, { disabled: page === total, 'aria-label': `Next ${section.toLowerCase()} page` }));
+  };
   const edit = (ctx, path, element) => {
     if (!ctx.editable || !element) return element;
     return h(element.type, { ...element.props, 'data-cms-field': path, tabIndex: 0,
@@ -198,7 +208,7 @@
         node('div', `news-thumbnail${post.image ? '' : ' news-thumbnail-empty'}`, post.image ? newsCover(post, ctx.props, 'list') : node('span', null, 'SDS', node('span', null, 'LAB NEWS'))),
         node('div', 'news-card-copy', node('div', 'news-meta', node('time', null, newsDate(post.date)), post.pinned && node('span', 'news-pin', labels.pinned)), node('h2', null, post.title), arrowLink(labels.read_more, 'text-link'))))),
       !posts.length && node('p', 'news-empty', labels.empty),
-      pages > 1 && node('nav', 'news-pagination', h('button', { disabled: page === 1, onClick: () => ctx.update({ page: page - 1 }) }, labels.previous), node('span', null, `${labels.page} ${page} / ${pages}`), h('button', { disabled: page === pages, onClick: () => ctx.update({ page: page + 1 }) }, labels.next)));
+      pagination(ctx, { section: 'News', page, total: pages, labels, pageLabel: value => `${labels.page} ${value}` }));
   };
   const professor = (data, ctx) => {
     const labels = ctx.labels.professor;
@@ -265,7 +275,6 @@
     const size = Math.min(100, Math.max(1, Number(labels.page_size) || 10));
     const pages = Math.max(1, Math.ceil(filtered.length / size));
     const page = Math.min(state.page || 1, pages);
-    const slots = pages <= 7 ? Array.from({ length: pages }, (_, i) => i + 1) : page <= 4 ? [1, 2, 3, 4, 5, '…', pages] : page >= pages - 3 ? [1, '…', pages - 4, pages - 3, pages - 2, pages - 1, pages] : [1, '…', page - 1, page, page + 1, '…', pages];
     const format = value => text(value).replace(/\{(start|end|total|noun)\}/g, (_, name) => ({ start: (page - 1) * size + 1, end: Math.min(page * size, filtered.length), total: filtered.length, noun: filtered.length === 1 ? labels.singular : labels.plural }[name]));
     return node('section', 'shell publications-page', pageEdit(ctx, 'title', node('h1', 'publications-title', title)), node('div', 'publication-controls',
       node('div', 'publication-search', node('label', null, labels.search), node('div', 'publication-search-field', h('input', { value: state.query || '', placeholder: labels.search_placeholder, onChange: event => ctx.update({ query: event.target.value, page: 1 }) }), h('button', { type: 'button', className: 'reset-filters', onClick: () => ctx.update({ query: '', topics: [], kind: '', year: '', page: 1 }) }, labels.reset))),
@@ -277,9 +286,7 @@
           ...['newest', 'oldest', 'title'].map(value => h('option', { value }, labels[value === 'title' ? 'title_sort' : value]))))),
       node('div', 'publication-list', ...filtered.slice((page - 1) * size, page * size).map(p => paper(p, ctx))),
       filtered.length === 0 && node('div', 'publication-empty', node('h2', null, labels.empty_title), node('p', null, labels.empty_text)),
-      pages > 1 && node('nav', 'publication-pagination', h('button', { disabled: page === 1, onClick: () => ctx.update({ page: page - 1 }) }, labels.previous),
-        node('span', 'publication-page-numbers', ...slots.map(value => value === '…' ? h('span', { 'aria-hidden': true }, value) : h('button', { 'aria-current': value === page ? 'page' : undefined, 'aria-label': text(labels.page_label).replace('{page}', value), onClick: () => ctx.update({ page: value }) }, value))),
-        h('button', { disabled: page === pages, onClick: () => ctx.update({ page: page + 1 }) }, labels.next)));
+      pagination(ctx, { section: 'Publication', page, total: pages, labels, pageLabel: value => text(labels.page_label).replace('{page}', value) }));
   };
   const replaceRecord = (records, entry, data) => [...records.filter(item => item._slug !== entry.get('slug')), data];
   const preview = name => createClass({

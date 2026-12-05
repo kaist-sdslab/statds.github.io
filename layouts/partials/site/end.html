@@ -4,7 +4,7 @@
   {{ $scripts := slice }}
   {{ $key := "base" }}
   {{ $page := cond .IsHome "home" .Layout }}
-  {{ with index (dict "home" (slice "home" "slideshow") "publications" (slice "publications") "people" (slice "people") "news" (slice "news")) $page }}
+  {{ with index (dict "home" (slice "home" "slideshow") "publications" (slice "pagination" "publications") "people" (slice "people") "news" (slice "pagination" "news")) $page }}
     {{ $key = $page }}
     {{ range . }}{{ $scripts = $scripts | append (resources.Get (printf "js/%s.js" .)) }}{{ end }}
   {{ end }}

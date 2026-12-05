@@ -50,6 +50,10 @@
   {{ else if ne $key "base" }}
     {{ $styles = $styles | append (resources.Get (printf "css/%s.css" $key)) }}
   {{ end }}
+  {{ if in (slice "news" "publications") .Layout }}
+    {{ $styles = $styles | append (resources.Get "css/pagination.css") }}
+    {{ $key = printf "%s-list" $key }}
+  {{ end }}
   {{ $style := $styles | resources.Concat (printf "css/site-%s.css" $key) | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
 </head>

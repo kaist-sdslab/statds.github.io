@@ -26,13 +26,6 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--blue); out
 .publication-results-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px; padding: 25px 0 19px; }
 .publication-results-bar > p { font-size: 14px; font-weight: 600; }
 .publication-results-bar [data-result-count] { scroll-margin-top: 24px; }
-.publication-pagination { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; gap: 8px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; }
-.publication-page-numbers { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
-.publication-page-numbers > span { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; color: var(--muted); }
-.publication-pagination button { min-width: 36px; min-height: 40px; padding: 6px 10px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--body-text); font: inherit; cursor: pointer; }
-.publication-pagination button[aria-current="page"] { color: var(--accent-blue); border-color: var(--accent-blue-line); background: var(--accent-blue-soft); }
-.publication-pagination button:hover:not(:disabled) { background: var(--accent-blue-soft); color: var(--accent-blue); }
-.publication-pagination button:disabled { opacity: .4; cursor: default; }
 .publication-sort { display: flex; align-items: center; gap: 12px; font-size: 12px; }
 .publication-sort select { border: 1px solid var(--line); padding: 7px 10px; border-radius: 0; background: white; color: var(--ink); font: inherit; max-width: 100%; }
 .publication-card { display: grid; grid-template-columns: 65px minmax(0,1fr); gap: 22px; border-top: 1px solid var(--line); padding: 18px 0 20px; }
@@ -78,13 +71,6 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--blue); out
   .filter-options button { min-height: 40px; max-width: 100%; padding: 8px 11px; overflow-wrap: anywhere; }
   .publication-results-bar { gap: 12px; padding: 20px 0 14px; }
   .publication-sort select { font-size: 16px; min-height: 44px; }
-  .publication-pagination { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; font-size: 12px; }
-  .publication-page-numbers { grid-column: 1 / -1; grid-row: 1; gap: 2px; }
-  .publication-pagination > button:first-child { grid-column: 1; grid-row: 2; justify-self: start; }
-  .publication-pagination > button:last-child { grid-column: 2; grid-row: 2; justify-self: end; }
-  .publication-pagination button { min-width: 28px; min-height: 44px; padding: 6px 4px; }
-  .publication-page-numbers button { min-width: 24px; }
-  .publication-page-numbers > span { min-width: 24px; }
   .publication-card { grid-template-columns: max-content minmax(0,1fr); gap: 15px; padding: 17px 0; }
   .publication-year { font-size: 18px; }
   .publication-list .publication-card { gap: 12px; }

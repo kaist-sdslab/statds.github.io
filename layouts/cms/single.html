@@ -30,7 +30,7 @@
   {{ $catalog := partialCached "publications/topic-catalog.html" site }}
   <script id="publication-tag-catalog" type="application/json">{{ $catalog.topics | jsonify | safeJS }}</script>
   {{ $previewStyles := slice }}
-  {{ range slice "home" "professors" "people" "publications" "resources" "news" "news-image-layout" "news-cover" "cms-preview" }}
+  {{ range slice "home" "professors" "people" "publications" "resources" "news" "news-image-layout" "news-cover" "pagination" "cms-preview" }}
     {{ $previewStyles = $previewStyles | append (resources.Get (printf "css/%s.css" .)) }}
   {{ end }}
   {{ $previewStyle := $previewStyles | resources.Concat "css/cms-site-preview.css" | minify | fingerprint }}
@@ -43,7 +43,7 @@
   <script src="{{ $studentTags.RelPermalink }}" integrity="{{ $studentTags.Data.Integrity }}"></script>
   {{ $focusScript := resources.Get "js/cms-focus.js" | minify | fingerprint }}
   <script src="{{ $focusScript.RelPermalink }}" integrity="{{ $focusScript.Data.Integrity }}"></script>
-  {{ $previewScript := resources.Get "js/cms-preview.js" | minify | fingerprint }}
+  {{ $previewScript := slice (resources.Get "js/pagination.js") (resources.Get "js/cms-preview.js") | resources.Concat "js/cms-site-preview.js" | minify | fingerprint }}
   <script src="{{ $previewScript.RelPermalink }}" integrity="{{ $previewScript.Data.Integrity }}"></script>
   {{ $tagsScript := resources.Get "js/cms-tags.js" | minify | fingerprint }}
   <script src="{{ $tagsScript.RelPermalink }}" integrity="{{ $tagsScript.Data.Integrity }}"></script>

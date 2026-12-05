@@ -188,11 +188,30 @@ export const NormalizeImageRows = Extension.create({
   } })]; }
 });
 
+function imageHeight(element, rect, row) {
+  const image = element.matches('.news-figure') && element.firstElementChild;
+  if (image?.naturalWidth && image.naturalHeight) return { scale: image.naturalHeight / image.naturalWidth, offset: 0 };
+  const scale = rect.width > 0 ? rect.height / rect.width : 0;
+  if (scale && element.classList.contains('sds-image-layout')) {
+    // A group's gaps and editor controls don't scale with the width of its photos.
+    const property = row ? 'flex' : 'width', width = `${rect.width * .9}px`;
+    const previous = element.style.getPropertyValue(property);
+    element.style.setProperty(property, row ? `0 0 ${width}` : width);
+    const smaller = element.getBoundingClientRect();
+    element.style.setProperty(property, previous);
+    if (smaller.width < rect.width && smaller.height < rect.height) {
+      const scale = (rect.height - smaller.height) / (rect.width - smaller.width);
+      return { scale, offset: rect.height - scale * rect.width };
+    }
+  }
+  return { scale, offset: 0 };
+}
+
 export function beginImageResize(dom, event, parent, attrs, commit, draw) {
   const doc = dom.ownerDocument, win = doc.defaultView, container = dom.parentElement;
   const initial = dom.getBoundingClientRect();
-  const available = Math.max(1, container.clientWidth || container.getBoundingClientRect().width || initial.width);
   const vertical = parent?.attrs.direction === 'column', row = !!parent && !vertical;
+  const available = Math.max(1, (vertical && container.getBoundingClientRect().width) || container.clientWidth || initial.width);
   const factor = row ? 1 : attrs.alignment === 'right' ? -1 : attrs.alignment === 'center' ? 2 : 1;
   const siblings = parent ? [...container.children].filter(element => element.matches('.news-figure, .sds-image-layout')).map((element, index) => ({
     element, rect: element.getBoundingClientRect(), weight: parent.child(index).attrs.widthPercent,
@@ -200,36 +219,33 @@ export function beginImageResize(dom, event, parent, attrs, commit, draw) {
   })) : [];
   const selected = siblings.findIndex(item => item.element === dom), weights = siblings.map(item => item.weight);
   const track = Math.max(1, siblings.reduce((sum, item) => sum + item.rect.width, 0));
-  let heightPerWidth = initial.height / Math.max(1, initial.width), fixedHeight = 0;
-  if (vertical && initial.width && dom.classList.contains('sds-image-layout')) {
-    // A group can have fixed gaps and editor controls that do not scale with its images.
-    const originalWidth = dom.style.width;
-    dom.style.width = `${initial.width * .9}px`;
-    const smaller = dom.getBoundingClientRect();
-    dom.style.width = originalWidth;
-    if (smaller.width < initial.width && smaller.height < initial.height) {
-      heightPerWidth = (initial.height - smaller.height) / (initial.width - smaller.width);
-      fixedHeight = initial.height - heightPerWidth * initial.width;
-    }
-  }
+  const heights = row ? siblings.map(item => imageHeight(item.element, item.rect, true)) : [];
+  const { scale, offset } = row ? heights[selected] ?? {} : (vertical ? imageHeight(dom, initial, false) : {});
   const peerHeights = siblings.filter(item => item.element !== dom).map(item => item.rect.height).filter(height => height > 0);
-  let next = Number(attrs.widthPercent) || 100, stopped = false;
+  let next = Number(attrs.widthPercent) || 100, stopped = false, heightAxis;
   const matches = e => typeof event.pointerId !== 'number' || typeof e.pointerId !== 'number' || e.pointerId === event.pointerId;
   const move = e => {
     if (!matches(e)) return;
+    const dx = e.clientX - event.clientX, dy = e.clientY - event.clientY;
     if (row) {
-      next = snapImageShare((initial.width + e.clientX - event.clientX) / track * 100, weights, selected, track);
+      const distance = Math.max(Math.abs(dx), Math.abs(dy));
+      if (!distance && heightAxis == null) return;
+      const verticalMotion = scale > 0 && Math.abs(dy) > Math.abs(dx);
+      if (heightAxis == null && distance >= 3) heightAxis = verticalMotion;
+      const useHeight = heightAxis ?? verticalMotion;
+      const width = initial.width + (useHeight ? dy / scale : dx);
+      next = snapImageShare(width / track * 100, weights, selected, track, { heights, heightAxis: useHeight });
       const shares = resizeImageShares(weights, selected, next);
       next = shares[selected];
       siblings.forEach((item, index) => item.element.style.setProperty('--image-weight', shares[index]));
     } else {
-      if (vertical && heightPerWidth > 0) {
-        const height = snapImageSize(initial.height + e.clientY - event.clientY, peerHeights, {
-          min: fixedHeight + available * .1 * heightPerWidth,
-          max: fixedHeight + available * heightPerWidth
+      if (vertical && scale > 0) {
+        const height = snapImageSize(initial.height + dy, peerHeights, {
+          min: offset + available * .1 * scale,
+          max: offset + available * scale
         });
-        next = (height - fixedHeight) / heightPerWidth / available * 100;
-      } else next = percent((initial.width + (e.clientX - event.clientX) * factor) / available * 100);
+        next = (height - offset) / scale / available * 100;
+      } else next = percent((initial.width + dx * factor) / available * 100);
       dom.style.width = `${next}%`;
     }
   };
