@@ -1,11 +1,13 @@
 ---
-title: Team Dinner ( Test )
+title: SDS Lab Dinner in November
 layout: news-post
-date: 2026-11-06
+date: 2026-11-03
 draft: false
 pinned: false
 image: /statds.github.io/media/news/dinner.png.jpeg
 image_alt: ""
 show_in_slideshow: true
 ---
-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+{{< news-content >}}
+eyJ0eXBlIjoiZG9jIiwiY29udGVudCI6W3sidHlwZSI6ImltYWdlIiwiYXR0cnMiOnsic3JjIjoiL3N0YXRkcy5naXRodWIuaW8vbWVkaWEvbmV3cy9kaW5uZXIucG5nLmpwZWciLCJhbHQiOiIiLCJ0aXRsZSI6bnVsbCwid2lkdGgiOm51bGwsImhlaWdodCI6bnVsbCwid2lkdGhQZXJjZW50IjoxMDAsIm1heFdpZHRoIjowLCJhbGlnbm1lbnQiOiJjZW50ZXIiLCJ3cmFwIjpmYWxzZSwiY2FwdGlvbiI6IiIsImNvdmVyIjp0cnVlLCJjb3ZlckZyYW1lcyI6eyJob21lIjp7InBvc2l0aW9uX3giOjUwLCJwb3NpdGlvbl95IjoxMS4zOTU3NTMzMTU0NTc2NCwiem9vbSI6MX19fX0seyJ0eXBlIjoicGFyYWdyYXBoIiwiYXR0cnMiOnsiY2xlYXIiOm51bGwsImxpbmVIZWlnaHQiOm51bGwsInRleHRBbGlnbiI6ImxlZnQifX1dfQ==
+{{< /news-content >}}
