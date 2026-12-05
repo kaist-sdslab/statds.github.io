@@ -5,7 +5,11 @@ biography: I joined the SDS Lab in February 2026 as a Ph.D. student. My research
 group: phd
 order: 70
 affiliation: Department of Industrial and Systems Engineering
-photo: media/people/seongbin-an.jpg
+photo: /media/people/seongbin-an.jpeg
+photo_frame:
+  position_x: 51
+  position_y: 30
+  zoom: 3
 research_interests:
   - Transfer Learning
   - Distribution Shift
