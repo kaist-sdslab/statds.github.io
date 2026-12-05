@@ -5,7 +5,8 @@ import TextAlign from '@tiptap/extension-text-align';
 import { TableKit } from '@tiptap/extension-table';
 import { NodeSelection } from '@tiptap/pm/state';
 import MarkdownIt from 'markdown-it';
-import { ImageRow, NormalizeImageRows, share, setImageWidth, beginImageDrag, moveImageWithKey, layoutAttributes } from './image-layout.js';
+import { ImageRow, NormalizeImageRows, setImageWidth, beginImageDrag, beginImageResize, moveImageWithKey, layoutAttributes } from './image-layout.js';
+import { share } from './image-resize.js';
 export { arrangeDocument, dropImage, locateDrop, setImageWidth, setLayoutWidth } from './image-layout.js';
 
 const markdown = new MarkdownIt({ html: false, breaks: false });
@@ -45,32 +46,31 @@ export function applyFontSize(editor, value, selected = editor.state.selection) 
   editor.chain().setTextSelection({ from, to }).setMark('textStyle', { fontSize: value == null ? null : fontSize(value) }).setTextSelection(current).run();
 }
 const coverTypes = ['image', 'imageRow'];
-const coverFrameSizes = { home: [747, 350], list: [176, 132] };
-const selectedCoverGroup = ({ $from }) => $from.parent.type.name === 'imageRow' && $from.parent.attrs.cover ? $from.parent : null;
-export function canFrameCover(editor) {
-  if (!editor) return false;
-  const { selection } = editor.state;
-  return selection.node?.type.name === 'image' && !!selection.node.attrs.src && !!(selection.node.attrs.cover || selectedCoverGroup(selection));
+function markedCover(doc) {
+  let cover;
+  doc.descendants((node, pos) => {
+    if (cover) return false;
+    if (coverTypes.includes(node.type.name) && node.attrs.cover) {
+      cover = { node, pos };
+      return false;
+    }
+  });
+  return cover;
 }
-export function coverFrameRatio(editor, target) {
-  const [frameWidth, frameHeight] = coverFrameSizes[target];
-  const { selection } = editor.state;
-  const group = selectedCoverGroup(selection);
-  if (!group || group.childCount < 2) return frameWidth / frameHeight;
-  const gutters = (group.childCount - 1) * 2;
-  if (group.attrs.direction === 'column') return frameWidth / (Math.max(1, frameHeight - gutters) / group.childCount);
-  let total = 0;
-  group.forEach(image => { total += share(image.attrs.widthPercent); });
-  return Math.max(1, frameWidth - gutters) * share(selection.node.attrs.widthPercent) / total / frameHeight;
-}
-export function setCoverFrame(editor, target, frame) {
-  if (!Object.hasOwn(coverFrameSizes, target) || !canFrameCover(editor)) return;
-  const { selection: { node, from }, tr } = editor.state;
+export function setCoverFrame(editor, target, frame, from = editor.state.selection.from) {
+  if (target !== 'home' && target !== 'list') return;
+  const { doc, selection, tr } = editor.state;
+  const cover = markedCover(doc);
+  if (!cover || from < cover.pos || from >= cover.pos + cover.node.nodeSize) return;
+  const node = doc.nodeAt(from);
+  if (node?.type.name !== 'image' || !node.attrs.src) return;
   const frames = { ...node.attrs.coverFrames };
+  if (!frame && !frames[target]) return;
   if (frame) frames[target] = frame;
   else delete frames[target];
   tr.setNodeMarkup(from, undefined, { ...node.attrs, coverFrames: Object.keys(frames).length ? frames : null });
-  editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, from)));
+  if (selection.node?.type === node.type && selection.from === from) tr.setSelection(NodeSelection.create(tr.doc, from));
+  editor.view.dispatch(tr);
 }
 export function selectCover(editor, selected) {
   const { selection, doc, tr } = editor.state;
@@ -82,18 +82,25 @@ export function selectCover(editor, selected) {
   });
   if (tr.docChanged) editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, selection.from)));
 }
+function coverData(node) {
+  const attrs = node.attrs || {};
+  if (node.type === 'image' && attrs.src) {
+    return { image: attrs.src, image_alt: attrs.alt || '', ...(attrs.coverFrames ? { cover_frames: attrs.coverFrames } : {}) };
+  }
+  if (node.type !== 'imageRow') return null;
+  const direction = attrs.direction === 'column' ? 'column' : 'row';
+  const images = (node.content || []).flatMap(child => {
+    const photo = coverData(child);
+    return photo ? [{ ...photo, weight: direction === 'column' ? 1 : share(child.attrs?.widthPercent) }] : [];
+  });
+  if (!images.length) return null;
+  return { image: images[0].image, image_alt: images[0].image_alt, cover_group: { direction, images } };
+}
 export function getCover(doc) {
-  const photoData = attrs => ({ image: attrs.src, image_alt: attrs.alt || '', ...(attrs.coverFrames ? { cover_frames: attrs.coverFrames } : {}) });
   const walk = node => {
     if (node.attrs?.cover) {
-      if (node.type === 'image' && node.attrs.src) return photoData(node.attrs);
-      if (node.type === 'imageRow') {
-        const direction = node.attrs.direction === 'column' ? 'column' : 'row';
-        const images = (node.content || []).filter(image => image.type === 'image' && image.attrs?.src).map(({ attrs }) => ({
-          ...photoData(attrs), weight: direction === 'column' ? 1 : share(attrs.widthPercent)
-        }));
-        if (images.length) return { image: images[0].image, image_alt: images[0].image_alt, cover_group: { direction, images } };
-      }
+      const cover = coverData(node);
+      if (cover) return cover;
     }
     for (const child of node.content || []) {
       const cover = walk(child);
@@ -102,6 +109,19 @@ export function getCover(doc) {
     return null;
   };
   return (doc && walk(doc)) || { image: '', image_alt: '' };
+}
+export function getEditableCover(editor) {
+  const marked = editor && markedCover(editor.state.doc);
+  if (!marked) return null;
+  const { node, pos } = marked;
+  const cover = coverData(node.toJSON());
+  if (!cover) return null;
+  const positions = [];
+  if (node.type.name === 'image') positions.push(pos);
+  else node.descendants((photo, offset) => {
+    if (photo.type.name === 'image' && photo.attrs.src) positions.push(pos + 1 + offset);
+  });
+  return { cover, positions };
 }
 export function refreshImages(editor, resolve) {
   editor.state.doc.descendants((node, pos) => { if (node.type.name === 'image') { const img = editor.view.nodeDOM(pos)?.querySelector('img'), src = resolve(node.attrs.src); if (img && img.getAttribute('src') !== src) img.src = src; } });
@@ -199,7 +219,7 @@ const LayoutImage = Image.extend({
       const dom = document.createElement('figure'), img = document.createElement('img'), handle = document.createElement('button'), grip = document.createElement('button');
       dom.contentEditable = 'false'; dom.draggable = false;
       img.draggable = false;
-      handle.type = 'button'; handle.className = 'sds-image-resize'; handle.setAttribute('aria-label', 'Resize image; use arrow keys to change width'); handle.textContent = '↘';
+      handle.type = 'button'; handle.className = 'sds-image-resize'; handle.setAttribute('aria-label', 'Resize image; use arrow keys to change its size'); handle.textContent = '↘';
       grip.type = 'button'; grip.className = 'sds-image-move'; grip.setAttribute('aria-label', 'Drag image to arrange. Arrow up/down moves; left/right places beside a neighboring picture.'); grip.textContent = '⠿';
       dom.append(img, grip, handle);
       const layout = () => { const parent = typeof getPos() === 'number' && editor.state.doc.resolve(getPos()).parent; return parent && parent.type.name === 'imageRow' ? parent : null; };
@@ -208,7 +228,7 @@ const LayoutImage = Image.extend({
         const selected = dom.classList.contains('ProseMirror-selectednode');
         dom.className = `sds-inline-image news-figure news-figure-${position}${wrap ? ' news-figure-wrap' : ''}`;
         if (selected) dom.classList.add('ProseMirror-selectednode');
-        dom.style.width = `${width(a.widthPercent)}%`; dom.style.setProperty('--image-weight', share(a.widthPercent)); dom.style.maxWidth = cap(a.maxWidth) ? `${cap(a.maxWidth)}px` : '100%';
+        dom.style.width = `${insideLayout ? share(a.widthPercent) : width(a.widthPercent)}%`; dom.style.setProperty('--image-weight', share(a.widthPercent)); dom.style.maxWidth = cap(a.maxWidth) ? `${cap(a.maxWidth)}px` : '100%';
         dom.style.marginLeft = position === 'left' ? '0' : 'auto'; dom.style.marginRight = position === 'right' ? '0' : 'auto';
         const src = resolve(a.src || ''); if (img.getAttribute('src') !== src) img.src = src; img.alt = a.alt || '';
       };
@@ -223,24 +243,17 @@ const LayoutImage = Image.extend({
         if (event.button !== 0 || event.target === handle || (event.pointerType === 'touch' && event.target !== grip)) return;
         event.preventDefault(); event.stopPropagation(); select(); dragCleanup?.(); dragCleanup = beginImageDrag(editor, getPos, event);
       });
-      handle.addEventListener('keydown', event => { if (['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); select(); setImageWidth(editor, node.attrs.widthPercent + (event.key === 'ArrowRight' ? 5 : -5)); } });
-      handle.addEventListener('pointerdown', event => {
+      handle.addEventListener('keydown', event => {
+        const vertical = layout()?.attrs.direction === 'column';
+        const keys = vertical ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+        if (!keys.includes(event.key)) return;
         event.preventDefault(); event.stopPropagation(); select();
-        const start = event.clientX, initialWidth = dom.getBoundingClientRect().width, available = dom.parentElement.clientWidth, grouped = !!layout() && layout().attrs.direction !== 'column';
-        const direction = !grouped && node.attrs.alignment === 'right' ? -1 : !grouped && node.attrs.alignment === 'center' ? 2 : 1;
-        const siblings = grouped ? [...dom.parentElement.children].map(element => ({ element, weight: Number(element.style.getPropertyValue('--image-weight')) || 1 })) : [];
-        let next = width(node.attrs.widthPercent);
-        const move = e => {
-          next = Math.max(grouped ? 1 : 10, Math.min(grouped ? 100 - siblings.length + 1 : 100, (initialWidth + (e.clientX - start) * direction) / available * 100));
-          if (grouped) {
-            const sum = siblings.filter(item => item.element !== dom).reduce((total, item) => total + item.weight, 0);
-            siblings.forEach(item => item.element.style.setProperty('--image-weight', item.element === dom ? next : (100 - next) * item.weight / sum));
-          } else dom.style.width = `${next}%`;
-        };
-        const finish = () => { cleanup(); setImageWidth(editor, next); };
-        const cancel = () => { cleanup(); siblings.forEach(item => item.element.style.setProperty('--image-weight', item.weight)); draw(); };
-        cleanup = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', finish); document.removeEventListener('pointercancel', cancel); };
-        document.addEventListener('pointermove', move); document.addEventListener('pointerup', finish); document.addEventListener('pointercancel', cancel);
+        setImageWidth(editor, Number(node.attrs.widthPercent) + (event.key === keys[1] ? 5 : -5));
+      });
+      handle.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        event.preventDefault(); event.stopPropagation(); cleanup?.(); select();
+        cleanup = beginImageResize(dom, event, layout(), node.attrs, value => setImageWidth(editor, value), draw);
       });
       draw();
       return { dom, update(next) { if (next.type !== node.type) return false; node = next; draw(); return true; },

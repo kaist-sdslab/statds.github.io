@@ -1,9 +1,19 @@
 {{- $attrs := .attrs | default dict -}}
 {{- $direction := "row" -}}{{- if eq $attrs.direction "column" -}}{{- $direction = "column" -}}{{- end -}}
 {{- $alignment := $attrs.alignment | default "center" -}}{{- if not (in (slice "left" "center" "right") $alignment) -}}{{- $alignment = "center" -}}{{- end -}}
-{{- $wrap := and ($attrs.wrap | default false) (ne $alignment "center") -}}
-{{- $width := int (math.Max 10 (math.Min 100 (int ($attrs.widthPercent | default 100)))) -}}
-{{- $mobileWidth := $width -}}{{- if $wrap -}}{{- $mobileWidth = 100 -}}{{- end -}}
-<div class="news-image-layout news-image-{{ $direction }} news-image-layout-{{ $alignment }}{{ if $wrap }} news-image-layout-wrap{{ end }}" data-news-image-layout="{{ $direction }}" style="{{ printf "width:%v%%;" $width | safeCSS }}">
-  {{- range .content -}}{{- partial "news/rich-image.html" (merge (.attrs | default dict) (dict "inRow" true "layoutWidth" $width "mobileLayoutWidth" $mobileWidth)) -}}{{- end -}}
+{{- $wrap := and (not .nested) ($attrs.wrap | default false) (ne $alignment "center") -}}
+{{- $weight := math.Max 0.001 (math.Min 100 ($attrs.widthPercent | default 100)) -}}
+{{- $width := math.Max 10 $weight -}}
+{{- $relativeWidth := cond (eq .inRow true) $weight $width -}}
+{{- $layoutWidth := div (mul $relativeWidth (.layoutWidth | default 100)) 100.0 -}}
+{{- $mobileWidth := div (mul $relativeWidth (.mobileLayoutWidth | default 100)) 100.0 -}}
+{{- if $wrap -}}{{- $mobileWidth = 100 -}}{{- end -}}
+<div class="news-image-layout news-image-{{ $direction }} news-image-layout-{{ $alignment }}{{ if $wrap }} news-image-layout-wrap{{ end }}" data-news-image-layout="{{ $direction }}" style="{{ printf "--image-weight:%v;width:%v%%;" $weight $width | safeCSS }}">
+  {{- range .content -}}
+    {{- if eq .type "imageRow" -}}
+      {{- partial "news/image-layout.html" (merge . (dict "nested" true "inRow" (eq $direction "row") "layoutWidth" $layoutWidth "mobileLayoutWidth" $mobileWidth)) -}}
+    {{- else if eq .type "image" -}}
+      {{- partial "news/rich-image.html" (merge (.attrs | default dict) (dict "inRow" true "layoutWidth" $layoutWidth "mobileLayoutWidth" $mobileWidth)) -}}
+    {{- end -}}
+  {{- end -}}
 </div>

@@ -46,7 +46,7 @@
   {{ $key := index (dict "professors" "professors" "people" "people" "resources" "resources" "publications" "publications" "publication" "publications") .Layout | default "base" }}
   {{ if or .IsHome (in (slice "news" "news-post") .Layout) }}
     {{ $key = "news" }}
-    {{ $styles = $styles | append (resources.Get "css/news.css") (resources.Get "css/news-image-layout.css") }}
+    {{ $styles = $styles | append (resources.Get "css/news.css") (resources.Get "css/news-image-layout.css") (resources.Get "css/news-cover.css") }}
   {{ else if ne $key "base" }}
     {{ $styles = $styles | append (resources.Get (printf "css/%s.css" $key)) }}
   {{ end }}

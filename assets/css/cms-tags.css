@@ -57,9 +57,17 @@
 .sds-image-toolbar label { display: inline-flex; align-items: center; gap: 5px; color: #314c62; font-size: 12px; }
 .sds-image-toolbar input[type="number"] { width: 65px; padding: 4px; border: 1px solid #bdccd7; border-radius: 3px; background: white; }
 .sds-image-toolbar input[type="range"] { width: 110px; }
-.sds-cover-framing { padding: 10px 14px 12px; border-bottom: 1px solid #ccdeeb; font-size: 13px; }
-.sds-cover-framing .cms-portrait-control { padding: 12px 0 0; max-width: 480px; }
-.sds-cover-framing .cms-portrait-frame { width: var(--news-frame-width); }
+.sds-cover-framing { margin-top: 16px; padding: 16px; border: 1px solid #cbd6df; border-radius: 5px; background: #f7fafc; font-size: 13px; }
+.sds-cover-framing h3, .sds-cover-framing h4 { margin: 0 0 10px; color: #263f53; }
+.sds-cover-framing select { max-width: 100%; margin: 0 0 14px 8px; }
+.sds-cover-placements { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.sds-cover-placements section { min-width: 0; }
+.sds-cover-placements label { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+.news-cover-preview { width: 100%; overflow: hidden; background: #edf2f4; border-radius: 4px; }
+.sds-cover-framing .cms-portrait-control { padding: 0; }
+.sds-cover-framing .cms-portrait-slider { display: grid; grid-template-columns: minmax(95px, auto) minmax(48px, 1fr) 36px; width: 100%; }
+.sds-cover-adjustable { cursor: grab; touch-action: none; }
+.sds-cover-adjustable:active { cursor: grabbing; }
 .sds-news-input { min-height: 360px; padding: 20px; color: #263442; font: 15px/1.8 Inter, Arial, sans-serif; overflow-wrap: anywhere; display: flow-root; }
 .sds-news-input:focus { outline: 2px solid #aac9e1; outline-offset: -2px; }
 .sds-news-input p { margin: 0 0 16px; }

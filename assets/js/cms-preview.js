@@ -147,26 +147,8 @@
       h('article', { className: 'research-item', style: accent(area.color) }, edit(ctx, `research.${index}.title`, node('h2', 'research-heading', link(area.title, null, area.title))), edit(ctx, `research.${index}.image`, node('div', 'research-visual', image(area.image, area.image_alt, ctx.props))),
         node('div', 'research-copy', edit(ctx, `research.${index}.description`, node('div', 'research-description', ...paragraphs(area.description))), availableTopics(area.publication_topics).length > 0 && edit(ctx, `research.${index}.publication_topics`, labelEdit(ctx, 'about.related_publications', arrowLink(ctx.labels.about.related_publications, 'research-publications')))))))));
   const publishedNews = () => list(seed.news).filter(post => !post.draft).slice().sort((a, b) => text(b.date).localeCompare(text(a.date)));
-  const newsCoverTile = (photo, props, target, key) => {
-    const frame = photo.cover_frames?.[target];
-    const weight = photo.weight ? { '--cover-share': photo.weight } : undefined;
-    if (!frame) return image(photo.image, photo.image_alt, props, undefined, { key, style: weight });
-    return h('div', { className: 'news-cover-crop', key, style: weight },
-      image(photo.image, photo.image_alt, props, undefined, { style: portraitStyle(frame) }));
-  };
-  const newsCover = (post, props, target) => {
-    const group = post.cover_group;
-    if (!group) {
-      if (target !== 'home' || post.cover_frames?.home) return newsCoverTile(post, props, target);
-      return h('div', { className: 'news-cover-frame', key: post.image },
-        image(post.image, '', props, 'news-cover-backdrop', { 'aria-hidden': true }),
-        image(post.image, post.image_alt, props, 'news-cover-image', {
-          onLoad: ({ currentTarget: photo }) => photo.parentElement.classList.toggle('news-cover-portrait', photo.naturalHeight > photo.naturalWidth)
-        }));
-    }
-    return node('div', `news-cover-group${group.direction === 'column' ? ' news-cover-group-column' : ''}`,
-      ...group.images.map((photo, index) => newsCoverTile(photo, props, target, index)));
-  };
+  const newsCover = (post, props, target) => window.SDSCMSNewsCover.render(post, target,
+    path => String(window.SDSCMSMedia.resolveAsset(props.getAsset, path, undefined, props.entry)));
   const newsDate = value => {
     const calendarDate = text(value).match(/^\d{4}-\d{2}-\d{2}(?=[T ]|$)/)?.[0];
     const date = new Date(calendarDate ?? value);

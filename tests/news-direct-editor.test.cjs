@@ -52,15 +52,16 @@ test('previous layout blocks become directly editable text/images and unsafe tex
   assert.throws(() => api.legacyHTML('{{< unknown >}}'), /unsupported shortcode/);
   editor.destroy(); dom.window.close();
 });
-test('CMS body widget inserts Media Library selections and retains the cursor on controlled updates', () => {
+test('the News widget consumes repeat Media Library selections and frames the cover below the article', () => {
   const { dom, window, api } = environment(); let definition, opened, cleared, saved;
   window.CMS = { registerWidget: (_, control) => { definition = control; } };
   window.createClass = x => x; window.h = (type, props, ...children) => ({ type, props, children });
   window.SDSCMSMedia = { resolveAsset: (_, src) => src };
   window.SDSCMSPortrait = { FrameEditor() {} };
+  window.eval(fs.readFileSync(path.join(__dirname, '../assets/js/cms-news-cover.js'), 'utf8'));
   window.eval(fs.readFileSync(path.join(__dirname, '../assets/js/cms-news-direct.js'), 'utf8'));
   const props = { value: 'Existing text.', entry: { get: () => 'test.md', getIn: keys => keys[1] === 'body_alignment' ? 'left' : '' }, field: {}, getAsset: x => x, mediaPaths: new Map(),
-    onChange: value => { saved = value; }, onOpenMediaLibrary: options => { opened = options; }, onClearMediaControl: id => { cleared = id; }, onRemoveMediaControl: () => {} };
+    onChange: value => { saved = value; }, onOpenMediaLibrary: options => { opened = options; }, onRemoveInsertedMedia: id => { cleared = id; }, onRemoveMediaControl: () => {} };
   const instance = { props, host: window.document.getElementById('editor'), state: definition.getInitialState(), setState(patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); } };
   for (const [name, value] of Object.entries(definition)) if (typeof value === 'function') instance[name] = value.bind(instance);
   instance.componentDidMount(); instance.editor.commands.setTextSelection(2); instance.openImage();
@@ -72,40 +73,77 @@ test('CMS body widget inserts Media Library selections and retains the cursor on
   instance.props = { ...instance.props, value: saved }; instance.componentDidUpdate(previous);
   assert.equal(instance.editor, editorBefore);
   assert.equal(window.document.querySelector('.sds-inline-image img').getAttribute('src'), '/media/new.jpg');
+  instance.editor.commands.deleteSelection();
+  assert.equal(window.document.querySelectorAll('.sds-inline-image img').length, 0);
+  const firstSelection = instance.props;
+  instance.props = { ...instance.props, value: saved, mediaPaths: new Map([[opened.controlID, '']]) };
+  instance.componentDidUpdate(firstSelection);
+  instance.openImage();
+  const clearedSelection = instance.props;
+  instance.props = { ...instance.props, mediaPaths: new Map([[opened.controlID, '/media/new.jpg']]) };
+  instance.componentDidUpdate(clearedSelection);
+  assert.equal(window.document.querySelector('.sds-inline-image img').getAttribute('src'), '/media/new.jpg');
+  assert.equal(window.document.querySelectorAll('.sds-inline-image img').length, 1);
   instance.editor.commands.focus('end');
   instance.editor.commands.setImage({ src: '/media/second.jpg' });
   const photos = [];
   instance.editor.state.doc.descendants((node, pos) => { if (node.type.name === 'image') photos.push(pos); });
   assert(api.dropImage(instance.editor, photos[1], photos[0], 'row-after'));
   window.document.querySelector('.sds-layout-move').click();
-  const toolbar = instance.render().children.find(child => child?.props?.className === 'sds-image-toolbar');
+  const article = () => instance.render().children[0];
+  const toolbar = article().children.find(child => child?.props?.className === 'sds-image-toolbar');
   const [checkbox, label] = toolbar.children[0].children;
   assert.match(label, /Use group as banner/);
   checkbox.props.onChange({ target: { checked: true } });
   assert.equal(api.getCover(api.parseDocument(saved)).cover_group.images.length, 2);
 
-  window.document.querySelector('.sds-layout-move').parentElement.querySelector('img').click();
-  const rendered = className => instance.render().children.find(child => child?.props?.className === className);
-  const choose = label => rendered('sds-image-toolbar').children.find(child => child?.props?.title === label).props.onClick();
-  const enable = checked => rendered('sds-cover-framing').children[0].children[0].props.onChange({ target: { checked } });
-  const updateFrame = value => rendered('sds-cover-framing').children[1].props.onChange(value);
+  instance.editor.commands.focus('end');
+  const panel = () => instance.render().children.at(-1);
+  const placement = index => panel().children[2].children[index];
+  const enable = (index, checked) => placement(index).children[1].children[0].props.onChange({ target: { checked } });
+  const updateFrame = (index, value) => placement(index).children[2].props.onChange(value);
   const firstPhotoFrames = () => api.getCover(api.parseDocument(saved)).cover_group.images[0].cover_frames;
   const bodyBeforeFraming = api.renderDocument(api.parseDocument(saved));
-  choose('Home banner frame');
-  enable(true);
-  updateFrame({ position_x: 20, position_y: 70, zoom: 1.5 });
-  choose('News list frame');
-  enable(true);
-  updateFrame({ position_x: 80, position_y: 15, zoom: 2 });
+  assert.equal(panel().props.className, 'sds-cover-framing');
+  assert.equal(article().props.className, 'sds-news-editor');
+  assert(article().children.some(child => child?.props?.className === 'sds-editor-surface'));
+  assert.equal(placement(0).children[2].props.className, 'news-cover-preview');
+  assert.equal(placement(1).children[2].props.className, 'news-cover-preview');
+  enable(0, true);
+  updateFrame(0, { position_x: 20, position_y: 70, zoom: 1.5 });
+  enable(1, true);
+  updateFrame(1, { position_x: 80, position_y: 15, zoom: 2 });
   assert.equal(firstPhotoFrames().home.position_y, 70);
   assert.equal(firstPhotoFrames().list.position_y, 15);
   assert.equal(api.getCover(api.parseDocument(saved)).cover_group.images[1].cover_frames, undefined);
   assert.equal(api.renderDocument(api.parseDocument(saved)), bodyBeforeFraming);
-  choose('Home banner frame');
-  enable(false);
+  enable(0, false);
   assert.equal(firstPhotoFrames().home, undefined);
   assert.equal(firstPhotoFrames().list.zoom, 2);
   instance.componentWillUnmount(); dom.window.close();
+});
+
+test('grouping two groups preserves their layout and exposes all nested cover photos for editing', () => {
+  const { dom, window, api } = environment();
+  const image = src => ({ type: 'image', attrs: { src } });
+  const group = (direction, ...paths) => ({ type: 'imageRow', attrs: { direction }, content: paths.map(image) });
+  const editor = api.createEditor({ element: window.document.getElementById('editor'),
+    value: api.serialize({ type: 'doc', content: [group('row', '/a.jpg', '/b.jpg'), group('column', '/c.jpg', '/d.jpg'), { type: 'paragraph' }] }),
+    resolveAsset: src => src, onUpdate: () => {}, onSelection: () => {} });
+  assert(api.dropImage(editor, 0, editor.state.doc.firstChild.nodeSize, 'row-before'));
+  const combined = editor.state.doc.firstChild;
+  assert.deepEqual(Array.from(combined.content.content, item => item.attrs.direction), ['row', 'column']);
+  editor.commands.setNodeSelection(0);
+  api.selectCover(editor, true);
+  const { cover, positions } = api.getEditableCover(editor);
+  assert.equal(cover.cover_group.images[1].cover_group.direction, 'column');
+  assert.deepEqual(Array.from(positions, pos => editor.state.doc.nodeAt(pos).attrs.src), ['/a.jpg', '/b.jpg', '/c.jpg', '/d.jpg']);
+  editor.commands.focus('end');
+  api.setCoverFrame(editor, 'home', { position_x: 20, position_y: 40, zoom: 2 }, positions[3]);
+  assert.equal(api.getCover(editor.getJSON()).cover_group.images[1].cover_group.images[1].cover_frames.home.zoom, 2);
+  const preview = new window.DOMParser().parseFromString(api.renderDocument(editor.getJSON()), 'text/html');
+  assert.equal(preview.querySelector('.news-image-layout').querySelectorAll('.news-image-layout').length, 2);
+  editor.destroy(); dom.window.close();
 });
 
 test('the News control and preview share a deferred bundle and recover together after a failed request', () => {

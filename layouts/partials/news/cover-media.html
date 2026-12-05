@@ -1,0 +1,25 @@
+{{- $cover := dict "image" "" "image_alt" "" -}}
+{{- $attrs := .attrs | default dict -}}
+{{- if eq .type "image" -}}
+  {{- $cover = dict "image" ($attrs.src | default "") "image_alt" ($attrs.alt | default "") -}}
+  {{- with $attrs.coverFrames -}}{{- $cover = merge $cover (dict "cover_frames" .) -}}{{- end -}}
+{{- else if eq .type "imageRow" -}}
+  {{- $direction := cond (eq $attrs.direction "column") "column" "row" -}}
+  {{- $images := slice -}}
+  {{- range .content -}}
+    {{- $child := partial "news/cover-media.html" . -}}
+    {{- if $child.image -}}
+      {{- $weight := 1.0 -}}
+      {{- if eq $direction "row" -}}
+        {{- $childAttrs := .attrs | default dict -}}
+        {{- $weight = math.Max 0.001 (math.Min 100 ($childAttrs.widthPercent | default 100 | float)) -}}
+      {{- end -}}
+      {{- $images = $images | append (merge $child (dict "weight" $weight)) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with $images -}}
+    {{- $first := index . 0 -}}
+    {{- $cover = dict "image" $first.image "image_alt" $first.image_alt "cover_group" (dict "direction" $direction "images" .) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $cover -}}

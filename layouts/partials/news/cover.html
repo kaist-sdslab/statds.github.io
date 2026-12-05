@@ -1,9 +1,10 @@
-{{- $cover := partial "news/cover-data.html" .post -}}
+{{- $cover := .cover -}}
+{{- with .post -}}{{- $cover = partial "news/cover-data.html" . -}}{{- end -}}
 {{- with $cover.cover_group -}}
   {{- $column := eq .direction "column" -}}
   {{- $total := 0.0 -}}
   {{- range .images -}}{{- $total = add $total .weight -}}{{- end -}}
-  <div class="news-cover-group{{ if $column }} news-cover-group-column{{ end }}">
+  <div class="news-cover-group{{ if $column }} news-cover-group-column{{ end }}"{{ with $cover.weight }} style="{{ printf "--cover-share:%v" . | safeCSS }}"{{ end }}>
     {{- range .images -}}
       {{- $width := $.width -}}
       {{- $share := 1.0 -}}
@@ -14,7 +15,7 @@
         {{- if $.hero -}}{{- $minimum = 960 -}}{{- end -}}
         {{- $width = int (math.Min $.width (math.Max $minimum (math.Ceil (mul $.width $share)))) -}}
       {{- end -}}
-      {{- partial "news/cover-image.html" (merge . (dict "width" $width "widths" $.widths "hero" $.hero "share" $share "eager" $.eager "frame_context" $.frame_context)) -}}
+      {{- partial "news/cover.html" (dict "cover" . "width" $width "widths" $.widths "hero" $.hero "share" (mul (default 1.0 $.share) $share) "eager" $.eager "frame_context" $.frame_context) -}}
     {{- end -}}
   </div>
 {{- else -}}

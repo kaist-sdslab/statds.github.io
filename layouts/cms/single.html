@@ -8,7 +8,7 @@
   {{ $config := partialCached "cms/config.html" . site.Home.RelPermalink }}
   <link rel="cms-config-url" type="text/yaml" href="config.yml?v={{ $config | sha256 }}">
 
-  {{ $tagsStyle := slice (resources.Get "css/cms-tags.css") (resources.Get "css/news-image-layout.css") | resources.Concat "css/cms-controls.css" | minify | fingerprint }}
+  {{ $tagsStyle := slice (resources.Get "css/cms-tags.css") (resources.Get "css/news-image-layout.css") (resources.Get "css/news-cover.css") | resources.Concat "css/cms-controls.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $tagsStyle.RelPermalink }}" integrity="{{ $tagsStyle.Data.Integrity }}">
 </head>
 <body>
@@ -23,14 +23,14 @@
   {{ $mediaScript := resources.Get "js/cms-media.js" | minify | fingerprint }}
   <script src="{{ $mediaScript.RelPermalink }}" integrity="{{ $mediaScript.Data.Integrity }}"></script>
   {{ $directVendor := resources.Get "vendor/news-editor.js" | fingerprint }}
-  {{ $directWidget := resources.Get "js/cms-news-direct.js" | minify | fingerprint }}
+  {{ $directWidget := slice (resources.Get "js/cms-news-cover.js") (resources.Get "js/cms-news-direct.js") | resources.Concat "js/cms-news-controls.js" | minify | fingerprint }}
   <script src="{{ $directWidget.RelPermalink }}" integrity="{{ $directWidget.Data.Integrity }}" data-editor-src="{{ $directVendor.RelPermalink }}" data-editor-integrity="{{ $directVendor.Data.Integrity }}"></script>
   {{ $portraitScript := resources.Get "js/cms-portrait.js" | minify | fingerprint }}
   <script src="{{ $portraitScript.RelPermalink }}" integrity="{{ $portraitScript.Data.Integrity }}"></script>
   {{ $catalog := partialCached "publications/topic-catalog.html" site }}
   <script id="publication-tag-catalog" type="application/json">{{ $catalog.topics | jsonify | safeJS }}</script>
   {{ $previewStyles := slice }}
-  {{ range slice "home" "professors" "people" "publications" "resources" "news" "news-image-layout" "cms-preview" }}
+  {{ range slice "home" "professors" "people" "publications" "resources" "news" "news-image-layout" "news-cover" "cms-preview" }}
     {{ $previewStyles = $previewStyles | append (resources.Get (printf "css/%s.css" .)) }}
   {{ end }}
   {{ $previewStyle := $previewStyles | resources.Concat "css/cms-site-preview.css" | minify | fingerprint }}

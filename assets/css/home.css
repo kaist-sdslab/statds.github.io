@@ -83,7 +83,7 @@ nav a.active { color: var(--accent-blue); border-color: var(--accent-blue); }
 footer { background: var(--paper); color: var(--ink); border-top: 1px solid var(--line); margin-top: 20px; }
 .footer-inner { display: flex; align-items: end; justify-content: space-between; gap: 35px; padding-top: 31px; padding-bottom: 29px; }
 .footer-title { font-size: 13px; font-weight: 500; }
-address { font-style: normal; max-width: 440px; font-size: 11px; line-height: 1.9; color: var(--muted); margin-top: 7px; }
+address { font-style: normal; font-size: 11px; line-height: 1.9; color: var(--muted); margin-top: 7px; }
 .copyright { font-size: 10px; color: var(--muted); white-space: nowrap; }
 @media (max-width: 1000px) {
   .shell { padding-left: 32px; padding-right: 32px; }

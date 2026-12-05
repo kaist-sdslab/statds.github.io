@@ -6,12 +6,16 @@
     const media = value.match(/(?:^|\/)media\/(.+)$/);
     return media ? `${settings.basePath}media/${media[1]}` : value;
   };
-  const resolveAsset = (getAsset, value, field) => {
+  const resolveAsset = (getAsset, value, field, entry) => {
     const publicPath = publicImagePath(value);
     if (publicPath !== value || (typeof value === 'string' && value.startsWith(settings.basePath + 'media/'))) {
+      // A pending read of a previous file can overwrite Decap's path cache after a re-upload.
+      const draft = entry?.get?.('mediaFiles')?.find?.(file => file.get('draft') && publicImagePath(file.get('path')) === publicPath);
+      const draftURL = draft?.get('url');
+      if (draftURL?.startsWith('blob:')) return { path: draft.get('path'), url: draftURL, toString: () => draftURL };
       const relative = String(publicPath).slice(settings.basePath.length);
       const cached = getAsset(relative, field);
-      if (cached.path !== 'empty.svg' && cached.url && cached.url.startsWith('blob:')) return cached;
+      if (cached?.path !== 'empty.svg' && cached?.url?.startsWith('blob:')) return cached;
     }
     return getAsset(publicPath, field);
   };

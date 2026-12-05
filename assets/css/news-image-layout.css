@@ -10,11 +10,15 @@
 .news-image-column { flex-direction: column; }
 /* The editor has one content wrapper; the saved article does not. */
 .sds-image-layout-content { display: flex; flex: 1 1 auto; min-width: 0; width: 100%; align-items: inherit; flex-direction: inherit; gap: inherit; }
-.news-image-layout > .news-figure, .sds-image-layout-content > .news-figure { min-width: 0; max-width: 100%; margin: 0 auto !important; float: none !important; }
-.news-image-row > .news-figure, .news-image-row > .sds-image-layout-content > .news-figure { flex: var(--image-weight, 1) 1 0; width: 0 !important; }
-.news-image-column > .news-figure, .news-image-column > .sds-image-layout-content > .news-figure { flex: 0 0 auto; }
+:is(.news-image-layout, .sds-image-layout-content) > :is(.news-figure, .news-image-layout) { min-width: 0; max-width: 100%; margin: 0 auto !important; float: none !important; }
+.news-image-row > :is(.news-figure, .news-image-layout), .news-image-row > .sds-image-layout-content > :is(.news-figure, .news-image-layout) { flex: var(--image-weight, 1) 1 0; width: 0 !important; }
+.news-image-column > :is(.news-figure, .news-image-layout), .news-image-column > .sds-image-layout-content > :is(.news-figure, .news-image-layout) { flex: 0 0 auto; }
+/* Reserve space for the parent controls when a group contains its own controls. */
+.sds-image-layout:has(> .sds-image-layout-content > .sds-image-layout) { padding-top: 28px; }
+.sds-image-layout:has(> .sds-image-layout-content > .sds-image-layout) > .sds-layout-move { right: 34px; }
+.sds-image-layout:has(> .sds-image-layout-content > .sds-image-layout) > .sds-layout-resize { top: 3px; right: 3px; bottom: auto; left: auto; }
 @media (max-width: 760px) {
-  .news-image-layout.news-image-layout-wrap {
+  .news-image-layout.news-image-layout-wrap:not(.news-image-layout .news-image-layout-wrap) {
     float: none !important;
     clear: both !important;
     width: 100% !important;
