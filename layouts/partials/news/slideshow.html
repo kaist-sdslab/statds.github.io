@@ -7,20 +7,21 @@
 {{ $posts := first (int ($settings.limit | default 5)) $eligible }}
 <div class="home-hero-gallery" data-reveal>
   {{ if $posts }}
-  <div class="news-slideshow" data-slideshow data-interval="{{ $settings.interval | default 5 }}" data-pause="Pause slideshow" data-play="Play slideshow" role="region" aria-roledescription="carousel" aria-label="Lab photos">
+  <div class="news-slideshow" data-slideshow data-interval="{{ $settings.interval | default 5 }}" role="region" aria-roledescription="carousel" aria-label="Lab photos">
     <div class="news-slides">
     {{ range $index, $post := $posts }}
-      <article class="news-slide" data-slide {{ if gt $index 0 }}hidden{{ end }} role="group" aria-roledescription="slide" aria-label="{{ add $index 1 }} / {{ len $posts }}">
+      <article class="news-slide" data-slide{{ if gt $index 0 }} hidden inert aria-hidden="true"{{ end }} role="group" aria-roledescription="slide" aria-label="{{ add $index 1 }} / {{ len $posts }}">
         <a class="news-slide-image" href="{{ .RelPermalink }}" aria-label="{{ .Title }}">{{ partial "news/cover.html" (dict "post" . "width" 1600 "widths" (slice 384 480 768 960 1200) "hero" true "eager" (eq $index 0)) }}</a>
       </article>
     {{ end }}
     </div>
     {{ if gt (len $posts) 1 }}
     <div class="slideshow-controls" data-slide-controls hidden>
-      <button type="button" data-slide-previous aria-label="Previous slide">←</button>
-      <div class="slide-dots">{{ range $index, $post := $posts }}<button type="button" data-slide-to="{{ $index }}" aria-label="{{ .Title }}" aria-pressed="{{ eq $index 0 }}"><span class="sr-only">{{ add $index 1 }}</span></button>{{ end }}</div>
-      <button type="button" data-slide-next aria-label="Next slide">→</button>
-      <button type="button" data-slide-toggle>Pause slideshow</button>
+      <button type="button" class="slide-arrow slide-arrow-previous" data-slide-step="-1" aria-label="Previous slide"><span aria-hidden="true">‹</span></button>
+      <button type="button" class="slide-arrow slide-arrow-next" data-slide-step="1" aria-label="Next slide"><span aria-hidden="true">›</span></button>
+      <div class="slide-indicators" role="group" aria-label="Choose a slide">
+        {{ range $index, $post := $posts }}<button type="button" data-slide-to="{{ $index }}" aria-label="Slide {{ add $index 1 }} of {{ len $posts }}, {{ .Title }}" aria-pressed="{{ eq $index 0 }}"></button>{{ end }}
+      </div>
     </div>
     {{ end }}
   </div>

@@ -11,8 +11,9 @@
 {{- $image := partial "media-resource.html" $src -}}
 <figure class="news-figure news-figure-{{ $align }}{{ if $wrap }} news-figure-wrap{{ end }}" style="{{ $style | safeCSS }}">
   {{- if $image -}}
-    {{- $large := $image.Fit "1800x1800 webp" -}}
-    {{- $small := $image.Fit "480x480 webp" -}}{{- $medium := $image.Fit "960x960 webp" -}}
+    {{- $large := partial "news/fit-image.html" (dict "image" $image "size" 1800) -}}
+    {{- $small := partial "news/fit-image.html" (dict "image" $image "size" 480) -}}
+    {{- $medium := partial "news/fit-image.html" (dict "image" $image "size" 960) -}}
     {{- $viewportWidth := div (mul $width (.layoutWidth | default 100)) 100.0 -}}
     {{- $mobileWidth := div (mul $width (.mobileLayoutWidth | default (.layoutWidth | default 100))) 100.0 -}}
     {{- $display := mul 7.6 $viewportWidth -}}{{- if $max -}}{{- $display = math.Min $display $max -}}{{- end -}}

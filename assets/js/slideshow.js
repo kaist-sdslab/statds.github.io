@@ -1,46 +1,65 @@
 (() => {
   const root = document.querySelector('[data-slideshow]');
-  if (!root) return;
+  const controls = root?.querySelector('[data-slide-controls]');
+  if (!controls) return;
   const slides = [...root.querySelectorAll('[data-slide]')];
-  if (slides.length < 2) return;
+  const indicators = [...controls.querySelectorAll('[data-slide-to]')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const toggle = root.querySelector('[data-slide-toggle]');
-  const dots = [...root.querySelectorAll('[data-slide-to]')];
-  let index = 0, paused = motion.matches, hovering = false, timer;
-  let animations = [];
-  const warmNext = () => { slides[(index + 1) % slides.length].querySelectorAll('img').forEach(img => { img.loading = 'eager'; }); };
-  const show = next => {
-    const previous = index;
-    animations.forEach(animation => animation.cancel()); animations = [];
-    index = (next + slides.length) % slides.length;
-    slides.forEach((slide, i) => { slide.hidden = i !== index; slide.style.zIndex = i === index ? '1' : '0'; slide.setAttribute('aria-hidden', String(i !== index)); });
-    if (previous !== index && !motion.matches && slides[index].animate) {
-      const leaving = slides[previous]; leaving.hidden = false;
-      const fade = leaving.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-out' });
-      fade.onfinish = () => { if (previous !== index) leaving.hidden = true; };
-      animations = [fade, slides[index].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' })];
-    }
-    dots.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === index)));
+  const interval = Math.max(3, Number(root.dataset.interval) || 5) * 1000;
+  let index = 0, hovering = false, timer, fade;
+  const warmNext = () => {
+    slides[(index + 1) % slides.length].querySelectorAll('img[loading="lazy"]').forEach(img => { img.loading = 'eager'; });
+  };
+  const finishFade = () => {
+    if (!fade) return;
+    fade.animation.onfinish = null;
+    fade.animation.cancel();
+    fade.previous.hidden = true;
+    fade = null;
+  };
+  const show = requested => {
+    const next = (requested + slides.length) % slides.length;
+    if (next === index) return;
+    finishFade();
+    const previous = slides[index];
+    const current = slides[next];
+    previous.setAttribute('aria-hidden', 'true');
+    previous.setAttribute('inert', '');
+    current.removeAttribute('aria-hidden');
+    current.removeAttribute('inert');
+    current.hidden = false;
+    indicators[index].setAttribute('aria-pressed', 'false');
+    indicators[next].setAttribute('aria-pressed', 'true');
+    index = next;
+    if (!motion.matches && current.animate) {
+      const animation = current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+      fade = { animation, previous };
+      animation.onfinish = finishFade;
+    } else previous.hidden = true;
     warmNext();
   };
   const schedule = () => {
     clearInterval(timer);
-    toggle.textContent = paused ? root.dataset.play : root.dataset.pause;
-    if (!paused && !hovering && !document.hidden && !root.contains(document.activeElement)) timer = setInterval(() => show(index + 1), Math.max(3, Number(root.dataset.interval) || 5) * 1000);
+    if (!motion.matches && !hovering && !document.hidden && !root.contains(document.activeElement)) {
+      timer = setInterval(() => show(index + 1), interval);
+    }
   };
-  root.querySelector('[data-slide-previous]').addEventListener('click', () => { show(index - 1); schedule(); });
-  root.querySelector('[data-slide-next]').addEventListener('click', () => { show(index + 1); schedule(); });
-  dots.forEach((dot, i) => dot.addEventListener('click', () => { show(i); schedule(); }));
-  toggle.addEventListener('click', () => { paused = !paused; schedule(); });
-  root.addEventListener('mouseenter', () => { hovering = true; schedule(); });
-  root.addEventListener('mouseleave', () => { hovering = false; schedule(); });
+  controls.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { slideTo, slideStep } = button.dataset;
+    show(slideTo === undefined ? index + Number(slideStep) : Number(slideTo));
+    schedule();
+  });
+  root.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { hovering = true; schedule(); } });
+  root.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') { hovering = false; schedule(); } });
   root.addEventListener('focusin', schedule);
-  root.addEventListener('focusout', () => setTimeout(schedule, 0));
+  root.addEventListener('focusout', () => queueMicrotask(schedule));
   document.addEventListener('visibilitychange', schedule);
-  motion.addEventListener('change', () => { paused = motion.matches; schedule(); });
-  window.addEventListener('pagehide', () => clearInterval(timer));
-  window.addEventListener('pageshow', schedule);
-  root.querySelector('[data-slide-controls]').hidden = false;
+  motion.addEventListener('change', () => { if (motion.matches) finishFade(); schedule(); });
+  window.addEventListener('pagehide', () => { clearInterval(timer); finishFade(); });
+  window.addEventListener('pageshow', () => { hovering = root.matches(':hover'); schedule(); });
+  controls.hidden = false;
   const waitForImage = img => img.complete ? Promise.resolve() : new Promise(resolve => {
     img.addEventListener('load', resolve, { once: true });
     img.addEventListener('error', resolve, { once: true });

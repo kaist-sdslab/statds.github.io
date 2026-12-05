@@ -3,7 +3,7 @@
   {{- $style := "" -}}
   {{- with $.weight -}}{{- $style = printf "--cover-share:%v" . -}}{{- end -}}
   {{- if $image -}}
-    {{- $thumb := $image.Fit (printf "%dx%d webp" $.width $.width) -}}
+    {{- $thumb := partial "news/fit-image.html" (dict "image" $image "size" $.width) -}}
     {{- $sizes := "(max-width: 760px) calc(100vw - 48px), 1000px" -}}
     {{- if $.hero -}}
       {{- /* Match the Home gallery's track and shell padding at each breakpoint. */ -}}
@@ -14,7 +14,7 @@
     {{- $lastWidth := 0 -}}
     {{- range $.widths | default (slice 480 960) -}}
       {{- if lt . $.width -}}
-        {{- $candidate := $image.Fit (printf "%dx%d webp" . .) -}}
+        {{- $candidate := partial "news/fit-image.html" (dict "image" $image "size" .) -}}
         {{- if and (gt $candidate.Width $lastWidth) (lt $candidate.Width $thumb.Width) -}}
           {{- $sources = $sources | append (printf "%s %dw" $candidate.RelPermalink $candidate.Width) -}}
           {{- $lastWidth = $candidate.Width -}}
@@ -22,7 +22,7 @@
       {{- end -}}
     {{- end -}}
     {{- if $sources -}}{{- $sources = $sources | append (printf "%s %dw" $thumb.RelPermalink $thumb.Width) -}}{{- end -}}
-    <img src="{{ $thumb.RelPermalink }}"{{ with $sources }} srcset="{{ delimit . ", " }}" sizes="{{ $sizes }}"{{ end }} width="{{ $thumb.Width }}" height="{{ $thumb.Height }}" alt="{{ $.image_alt }}"{{ with $style }} style="{{ . | safeCSS }}"{{ end }} {{ if $.eager }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">
+    <img src="{{ $thumb.RelPermalink }}"{{ if and $.hero (gt $thumb.Height $thumb.Width) }} class="news-cover-portrait"{{ end }}{{ with $sources }} srcset="{{ delimit . ", " }}" sizes="{{ $sizes }}"{{ end }} width="{{ $thumb.Width }}" height="{{ $thumb.Height }}" alt="{{ $.image_alt }}"{{ with $style }} style="{{ . | safeCSS }}"{{ end }} {{ if $.eager }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">
   {{- else -}}
     <img src="{{ . | relURL }}" alt="{{ $.image_alt }}"{{ with $style }} style="{{ . | safeCSS }}"{{ end }} {{ if $.eager }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">
   {{- end -}}

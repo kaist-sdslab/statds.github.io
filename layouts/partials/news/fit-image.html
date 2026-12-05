@@ -1,0 +1,2 @@
+{{- $fit := images.Process (printf "fit %dx%d webp" .size .size) -}}
+{{- return (.image.Filter images.AutoOrient $fit) -}}

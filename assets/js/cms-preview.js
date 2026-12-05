@@ -147,9 +147,12 @@
       h('article', { className: 'research-item', style: accent(area.color) }, edit(ctx, `research.${index}.title`, node('h2', 'research-heading', link(area.title, null, area.title))), edit(ctx, `research.${index}.image`, node('div', 'research-visual', image(area.image, area.image_alt, ctx.props))),
         node('div', 'research-copy', edit(ctx, `research.${index}.description`, node('div', 'research-description', ...paragraphs(area.description))), availableTopics(area.publication_topics).length > 0 && edit(ctx, `research.${index}.publication_topics`, labelEdit(ctx, 'about.related_publications', arrowLink(ctx.labels.about.related_publications, 'research-publications')))))))));
   const publishedNews = () => list(seed.news).filter(post => !post.draft).slice().sort((a, b) => text(b.date).localeCompare(text(a.date)));
-  const newsCover = (post, props) => {
+  const newsCover = (post, props, hero = false) => {
     const group = post.cover_group;
-    if (!group) return image(post.image, post.image_alt, props);
+    if (!group) return image(post.image, post.image_alt, props, undefined, hero ? {
+      key: post.image,
+      onLoad: ({ currentTarget: img }) => img.classList.toggle('news-cover-portrait', img.naturalHeight > img.naturalWidth)
+    } : {});
     return node('div', `news-cover-group${group.direction === 'column' ? ' news-cover-group-column' : ''}`,
       ...group.images.map((photo, index) => image(photo.image, photo.image_alt, props, undefined, {
         key: index, style: { '--cover-share': photo.weight }
@@ -167,11 +170,20 @@
     const top = published.slice().sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).slice(0, Math.max(1, Math.min(30, Math.floor(Number(labels.limit) || 10))));
     const selected = Math.min(ctx.state.slide || 0, Math.max(0, posts.length - 1));
     const post = posts[selected];
+    const arrow = (side, label, glyph, step) => h('button', {
+      type: 'button', className: `slide-arrow slide-arrow-${side}`, 'aria-label': label,
+      onClick: () => ctx.update({ slide: (selected + step + posts.length) % posts.length })
+    }, h('span', { 'aria-hidden': true }, glyph));
+    const controls = posts.length > 1 && node('div', 'slideshow-controls',
+      arrow('previous', 'Previous slide', '‹', -1), arrow('next', 'Next slide', '›', 1),
+      h('div', { className: 'slide-indicators', role: 'group', 'aria-label': 'Choose a slide' }, ...posts.map((item, index) => h('button', {
+        key: index, type: 'button', 'aria-label': `Slide ${index + 1} of ${posts.length}, ${item.title}`,
+        'aria-pressed': index === selected, onClick: () => ctx.update({ slide: index })
+      }))));
     return node('div', null,
       node('section', 'shell home-hero',
         node('div', 'home-hero-gallery', post ? node('div', 'news-slideshow',
-          node('article', 'news-slide', node('div', 'news-slide-image', newsCover(post, ctx.props))),
-          posts.length > 1 && node('div', 'slideshow-controls', h('button', { type: 'button', 'aria-label': 'Previous slide', onClick: () => ctx.update({ slide: (selected + posts.length - 1) % posts.length }) }, '←'), node('span', null, `${selected + 1} / ${posts.length}`), h('button', { type: 'button', 'aria-label': 'Next slide', onClick: () => ctx.update({ slide: (selected + 1) % posts.length }) }, '→')))
+          node('article', 'news-slide', node('div', 'news-slide-image', newsCover(post, ctx.props, true))), controls)
           : node('div', 'home-gallery-empty', node('span', 'home-gallery-mark', 'SDS', node('span', null, 'STATISTICAL DATA SCIENCE')), node('p', null, 'Lab news and photos will appear here.'))),
         node('div', 'lab-introduction', edit(ctx, 'hero.welcome', node('h1', null, data.hero?.welcome)), edit(ctx, 'hero.description', node('p', 'hero-description', data.hero?.description)), edit(ctx, 'hero.button_label', arrowLink(data.hero?.button_label, 'text-link home-research-link')))),
       node('section', 'shell home-news', node('div', 'section-heading', edit(ctx, 'news.heading', node('h2', null, labels.heading)), edit(ctx, 'news.view_all', arrowLink(labels.view_all, 'text-link'))),
