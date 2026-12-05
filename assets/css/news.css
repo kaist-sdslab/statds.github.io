@@ -23,7 +23,8 @@
 .news-cover-portrait > .news-cover-image { position: relative; object-fit: contain; }
 .news-cover-group { display: flex; gap: 2px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .news-cover-group-column { flex-direction: column; }
-.news-cover-group > img { flex: var(--cover-share, 1) 1 0px; min-width: 0; min-height: 0; }
+.news-cover-crop { width: 100%; height: 100%; overflow: hidden; }
+.news-cover-group > img, .news-cover-group > .news-cover-crop { flex: var(--cover-share, 1) 1 0px; min-width: 0; min-height: 0; }
 .home-gallery-empty { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 28px; background: #edf2f4; text-align: center; }
 .home-gallery-mark { width: min(240px, 100%); font-size: clamp(42px, 7vw, 70px); font-weight: 500; letter-spacing: -.05em; color: #8a9eb0; line-height: 1.1; }
 .home-gallery-mark > span { display: block; margin-top: 12px; font-size: 9px; letter-spacing: .2em; }

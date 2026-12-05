@@ -57,6 +57,7 @@ test('CMS body widget inserts Media Library selections and retains the cursor on
   window.CMS = { registerWidget: (_, control) => { definition = control; } };
   window.createClass = x => x; window.h = (type, props, ...children) => ({ type, props, children });
   window.SDSCMSMedia = { resolveAsset: (_, src) => src };
+  window.SDSCMSPortrait = { FrameEditor() {} };
   window.eval(fs.readFileSync(path.join(__dirname, '../assets/js/cms-news-direct.js'), 'utf8'));
   const props = { value: 'Existing text.', entry: { get: () => 'test.md', getIn: keys => keys[1] === 'body_alignment' ? 'left' : '' }, field: {}, getAsset: x => x, mediaPaths: new Map(),
     onChange: value => { saved = value; }, onOpenMediaLibrary: options => { opened = options; }, onClearMediaControl: id => { cleared = id; }, onRemoveMediaControl: () => {} };
@@ -82,6 +83,28 @@ test('CMS body widget inserts Media Library selections and retains the cursor on
   assert.match(label, /Use group as banner/);
   checkbox.props.onChange({ target: { checked: true } });
   assert.equal(api.getCover(api.parseDocument(saved)).cover_group.images.length, 2);
+
+  window.document.querySelector('.sds-layout-move').parentElement.querySelector('img').click();
+  const rendered = className => instance.render().children.find(child => child?.props?.className === className);
+  const choose = label => rendered('sds-image-toolbar').children.find(child => child?.props?.title === label).props.onClick();
+  const enable = checked => rendered('sds-cover-framing').children[0].children[0].props.onChange({ target: { checked } });
+  const updateFrame = value => rendered('sds-cover-framing').children[1].props.onChange(value);
+  const firstPhotoFrames = () => api.getCover(api.parseDocument(saved)).cover_group.images[0].cover_frames;
+  const bodyBeforeFraming = api.renderDocument(api.parseDocument(saved));
+  choose('Home banner frame');
+  enable(true);
+  updateFrame({ position_x: 20, position_y: 70, zoom: 1.5 });
+  choose('News list frame');
+  enable(true);
+  updateFrame({ position_x: 80, position_y: 15, zoom: 2 });
+  assert.equal(firstPhotoFrames().home.position_y, 70);
+  assert.equal(firstPhotoFrames().list.position_y, 15);
+  assert.equal(api.getCover(api.parseDocument(saved)).cover_group.images[1].cover_frames, undefined);
+  assert.equal(api.renderDocument(api.parseDocument(saved)), bodyBeforeFraming);
+  choose('Home banner frame');
+  enable(false);
+  assert.equal(firstPhotoFrames().home, undefined);
+  assert.equal(firstPhotoFrames().list.zoom, 2);
   instance.componentWillUnmount(); dom.window.close();
 });
 
@@ -177,10 +200,13 @@ test('a group banner survives saving and merging and transfers to its last photo
   api.selectCover(editor, true);
   assert.equal(editor.state.selection.node.type.name, 'imageRow');
   assert.equal(editor.state.doc.firstChild.attrs.cover, false);
+  editor.commands.setNodeSelection(positionOf(editor, file('/second.jpg')));
+  api.setCoverFrame(editor, 'home', { position_x: 25, position_y: 75, zoom: 1.7 });
   const reopened = create('other', saved);
   const savedGroup = api.getCover(reopened.getJSON()).cover_group;
   assert.equal(savedGroup.direction, 'row');
   assert.equal(savedGroup.images.map(photo => photo.image).join(' '), '/first.jpg /second.jpg');
+  assert.equal(savedGroup.images[1].cover_frames.home.zoom, 1.7);
 
   reopened.commands.setNodeSelection(positionOf(reopened, file('/first.jpg')));
   api.selectCover(reopened, true);
@@ -192,12 +218,14 @@ test('a group banner survives saving and merging and transfers to its last photo
   const merged = api.getCover(reopened.getJSON()).cover_group;
   assert.equal(merged.direction, 'column');
   assert.equal(merged.images.map(photo => photo.image).join(' '), '/single.jpg /first.jpg /second.jpg');
+  assert.equal(merged.images[2].cover_frames.home.position_y, 75);
   for (const src of ['/single.jpg', '/first.jpg']) {
     reopened.commands.setNodeSelection(positionOf(reopened, file(src)));
     reopened.commands.deleteSelection();
   }
   assert.equal(positionOf(reopened, group), undefined);
   assert.equal(api.getCover(reopened.getJSON()).image, '/second.jpg');
+  assert.equal(api.getCover(reopened.getJSON()).cover_frames.home.position_x, 25);
   reopened.commands.setNodeSelection(positionOf(reopened, file('/second.jpg')));
   api.selectCover(reopened, false);
   assert.equal(api.getCover(reopened.getJSON()).image, '');

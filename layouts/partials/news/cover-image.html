@@ -2,6 +2,14 @@
   {{- $image := partial "media-resource.html" . -}}
   {{- $style := "" -}}
   {{- with $.weight -}}{{- $style = printf "--cover-share:%v" . -}}{{- end -}}
+  {{- $frame := false -}}
+  {{- if and $.frame_context (reflect.IsMap $.cover_frames) -}}
+    {{- $frame = index $.cover_frames $.frame_context -}}
+  {{- end -}}
+  {{- if $frame -}}
+    <div class="news-cover-crop"{{ with $style }} style="{{ . | safeCSS }}"{{ end }}>
+    {{- $style = partial "people/portrait-style.html" $frame -}}
+  {{- end -}}
   {{- if $image -}}
     {{- $thumb := partial "news/fit-image.html" (dict "image" $image "size" $.width) -}}
     {{- $sizes := "(max-width: 760px) calc(100vw - 48px), 1000px" -}}
@@ -22,7 +30,7 @@
       {{- end -}}
     {{- end -}}
     {{- if $sources -}}{{- $sources = $sources | append (printf "%s %dw" $thumb.RelPermalink $thumb.Width) -}}{{- end -}}
-    {{- $portrait := and $.hero (not $.weight) (gt $thumb.Height $thumb.Width) -}}
+    {{- $portrait := and $.hero (not $.weight) (not $frame) (gt $thumb.Height $thumb.Width) -}}
     {{- if $portrait -}}
       {{- $backdrop := partial "news/fit-image.html" (dict "image" $image "size" 96) -}}
       <div class="news-cover-frame news-cover-portrait">
@@ -33,4 +41,5 @@
   {{- else -}}
     <img src="{{ . | relURL }}" alt="{{ $.image_alt }}"{{ with $style }} style="{{ . | safeCSS }}"{{ end }} {{ if $.eager }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">
   {{- end -}}
+  {{- if $frame -}}</div>{{- end -}}
 {{- end -}}

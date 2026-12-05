@@ -14,7 +14,7 @@
         {{- if $.hero -}}{{- $minimum = 960 -}}{{- end -}}
         {{- $width = int (math.Min $.width (math.Max $minimum (math.Ceil (mul $.width $share)))) -}}
       {{- end -}}
-      {{- partial "news/cover-image.html" (merge . (dict "width" $width "widths" $.widths "hero" $.hero "share" $share "eager" $.eager)) -}}
+      {{- partial "news/cover-image.html" (merge . (dict "width" $width "widths" $.widths "hero" $.hero "share" $share "eager" $.eager "frame_context" $.frame_context)) -}}
     {{- end -}}
   </div>
 {{- else -}}

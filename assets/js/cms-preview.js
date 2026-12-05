@@ -147,10 +147,17 @@
       h('article', { className: 'research-item', style: accent(area.color) }, edit(ctx, `research.${index}.title`, node('h2', 'research-heading', link(area.title, null, area.title))), edit(ctx, `research.${index}.image`, node('div', 'research-visual', image(area.image, area.image_alt, ctx.props))),
         node('div', 'research-copy', edit(ctx, `research.${index}.description`, node('div', 'research-description', ...paragraphs(area.description))), availableTopics(area.publication_topics).length > 0 && edit(ctx, `research.${index}.publication_topics`, labelEdit(ctx, 'about.related_publications', arrowLink(ctx.labels.about.related_publications, 'research-publications')))))))));
   const publishedNews = () => list(seed.news).filter(post => !post.draft).slice().sort((a, b) => text(b.date).localeCompare(text(a.date)));
-  const newsCover = (post, props, hero = false) => {
+  const newsCoverTile = (photo, props, target, key) => {
+    const frame = photo.cover_frames?.[target];
+    const weight = photo.weight ? { '--cover-share': photo.weight } : undefined;
+    if (!frame) return image(photo.image, photo.image_alt, props, undefined, { key, style: weight });
+    return h('div', { className: 'news-cover-crop', key, style: weight },
+      image(photo.image, photo.image_alt, props, undefined, { style: portraitStyle(frame) }));
+  };
+  const newsCover = (post, props, target) => {
     const group = post.cover_group;
     if (!group) {
-      if (!hero) return image(post.image, post.image_alt, props);
+      if (target !== 'home' || post.cover_frames?.home) return newsCoverTile(post, props, target);
       return h('div', { className: 'news-cover-frame', key: post.image },
         image(post.image, '', props, 'news-cover-backdrop', { 'aria-hidden': true }),
         image(post.image, post.image_alt, props, 'news-cover-image', {
@@ -158,9 +165,7 @@
         }));
     }
     return node('div', `news-cover-group${group.direction === 'column' ? ' news-cover-group-column' : ''}`,
-      ...group.images.map((photo, index) => image(photo.image, photo.image_alt, props, undefined, {
-        key: index, style: { '--cover-share': photo.weight }
-      })));
+      ...group.images.map((photo, index) => newsCoverTile(photo, props, target, index)));
   };
   const newsDate = value => {
     const calendarDate = text(value).match(/^\d{4}-\d{2}-\d{2}(?=[T ]|$)/)?.[0];
@@ -187,7 +192,7 @@
     return node('div', null,
       node('section', 'shell home-hero',
         node('div', 'home-hero-gallery', post ? node('div', 'news-slideshow',
-          node('article', 'news-slide', node('div', 'news-slide-image', newsCover(post, ctx.props, true))), controls)
+          node('article', 'news-slide', node('div', 'news-slide-image', newsCover(post, ctx.props, 'home'))), controls)
           : node('div', 'home-gallery-empty', node('span', 'home-gallery-mark', 'SDS', node('span', null, 'STATISTICAL DATA SCIENCE')), node('p', null, 'Lab news and photos will appear here.'))),
         node('div', 'lab-introduction', edit(ctx, 'hero.welcome', node('h1', null, data.hero?.welcome)), edit(ctx, 'hero.description', node('p', 'hero-description', data.hero?.description)), edit(ctx, 'hero.button_label', arrowLink(data.hero?.button_label, 'text-link home-research-link')))),
       node('section', 'shell home-news', node('div', 'section-heading', edit(ctx, 'news.heading', node('h2', null, labels.heading)), edit(ctx, 'news.view_all', arrowLink(labels.view_all, 'text-link'))),
@@ -208,7 +213,7 @@
       node('header', 'news-header', node('div', null, pageEdit(ctx, 'title', node('h1', null, data.title)), pageEdit(ctx, 'description', node('p', null, data.description)))),
       node('p', 'news-results', `${posts.length} ${labels.results}`),
       node('div', 'news-list', ...posts.slice((page - 1) * size, page * size).map(post => node('article', 'news-card',
-        node('div', `news-thumbnail${post.image ? '' : ' news-thumbnail-empty'}`, post.image ? newsCover(post, ctx.props) : node('span', null, 'SDS', node('span', null, 'LAB NEWS'))),
+        node('div', `news-thumbnail${post.image ? '' : ' news-thumbnail-empty'}`, post.image ? newsCover(post, ctx.props, 'list') : node('span', null, 'SDS', node('span', null, 'LAB NEWS'))),
         node('div', 'news-card-copy', node('div', 'news-meta', node('time', null, newsDate(post.date)), post.pinned && node('span', 'news-pin', labels.pinned)), node('h2', null, post.title), arrowLink(labels.read_more, 'text-link'))))),
       !posts.length && node('p', 'news-empty', labels.empty),
       pages > 1 && node('nav', 'news-pagination', h('button', { disabled: page === 1, onClick: () => ctx.update({ page: page - 1 }) }, labels.previous), node('span', null, `${labels.page} ${page} / ${pages}`), h('button', { disabled: page === pages, onClick: () => ctx.update({ page: page + 1 }) }, labels.next)));

@@ -45,6 +45,33 @@ export function applyFontSize(editor, value, selected = editor.state.selection) 
   editor.chain().setTextSelection({ from, to }).setMark('textStyle', { fontSize: value == null ? null : fontSize(value) }).setTextSelection(current).run();
 }
 const coverTypes = ['image', 'imageRow'];
+const coverFrameSizes = { home: [747, 350], list: [176, 132] };
+const selectedCoverGroup = ({ $from }) => $from.parent.type.name === 'imageRow' && $from.parent.attrs.cover ? $from.parent : null;
+export function canFrameCover(editor) {
+  if (!editor) return false;
+  const { selection } = editor.state;
+  return selection.node?.type.name === 'image' && !!selection.node.attrs.src && !!(selection.node.attrs.cover || selectedCoverGroup(selection));
+}
+export function coverFrameRatio(editor, target) {
+  const [frameWidth, frameHeight] = coverFrameSizes[target];
+  const { selection } = editor.state;
+  const group = selectedCoverGroup(selection);
+  if (!group || group.childCount < 2) return frameWidth / frameHeight;
+  const gutters = (group.childCount - 1) * 2;
+  if (group.attrs.direction === 'column') return frameWidth / (Math.max(1, frameHeight - gutters) / group.childCount);
+  let total = 0;
+  group.forEach(image => { total += share(image.attrs.widthPercent); });
+  return Math.max(1, frameWidth - gutters) * share(selection.node.attrs.widthPercent) / total / frameHeight;
+}
+export function setCoverFrame(editor, target, frame) {
+  if (!Object.hasOwn(coverFrameSizes, target) || !canFrameCover(editor)) return;
+  const { selection: { node, from }, tr } = editor.state;
+  const frames = { ...node.attrs.coverFrames };
+  if (frame) frames[target] = frame;
+  else delete frames[target];
+  tr.setNodeMarkup(from, undefined, { ...node.attrs, coverFrames: Object.keys(frames).length ? frames : null });
+  editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, from)));
+}
 export function selectCover(editor, selected) {
   const { selection, doc, tr } = editor.state;
   if (!coverTypes.includes(selection.node?.type.name)) return;
@@ -56,13 +83,14 @@ export function selectCover(editor, selected) {
   if (tr.docChanged) editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, selection.from)));
 }
 export function getCover(doc) {
+  const photoData = attrs => ({ image: attrs.src, image_alt: attrs.alt || '', ...(attrs.coverFrames ? { cover_frames: attrs.coverFrames } : {}) });
   const walk = node => {
     if (node.attrs?.cover) {
-      if (node.type === 'image' && node.attrs.src) return { image: node.attrs.src, image_alt: node.attrs.alt || '' };
+      if (node.type === 'image' && node.attrs.src) return photoData(node.attrs);
       if (node.type === 'imageRow') {
         const direction = node.attrs.direction === 'column' ? 'column' : 'row';
         const images = (node.content || []).filter(image => image.type === 'image' && image.attrs?.src).map(({ attrs }) => ({
-          image: attrs.src, image_alt: attrs.alt || '', weight: direction === 'column' ? 1 : share(attrs.widthPercent)
+          ...photoData(attrs), weight: direction === 'column' ? 1 : share(attrs.widthPercent)
         }));
         if (images.length) return { image: images[0].image, image_alt: images[0].image_alt, cover_group: { direction, images } };
       }
@@ -160,7 +188,8 @@ const LayoutImage = Image.extend({
       alignment: { default: 'center', parseHTML: el => imageAlign(el.getAttribute('data-news-align')), renderHTML: a => ({ 'data-news-align': imageAlign(a.alignment) }) },
       wrap: { default: false, parseHTML: el => el.getAttribute('data-news-wrap') === 'true', renderHTML: a => ({ 'data-news-wrap': !!a.wrap }) },
       caption: { default: '', parseHTML: el => el.getAttribute('data-news-caption') || '', renderHTML: a => ({ 'data-news-caption': a.caption || '' }) },
-      cover: { default: false, parseHTML: el => el.getAttribute('data-news-cover') === 'true', renderHTML: a => ({ 'data-news-cover': !!a.cover }) }
+      cover: { default: false, parseHTML: el => el.getAttribute('data-news-cover') === 'true', renderHTML: a => ({ 'data-news-cover': !!a.cover }) },
+      coverFrames: { default: null, rendered: false }
     };
   },
   addNodeView() {

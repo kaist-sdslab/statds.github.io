@@ -11,7 +11,9 @@
       {{- if eq $direction "row" -}}
         {{- $weight = math.Max 0.001 (math.Min 100 ($imageAttrs.widthPercent | default 100 | float)) -}}
       {{- end -}}
-      {{- $images = $images | append (dict "image" $path "image_alt" ($imageAttrs.alt | default "") "weight" $weight) -}}
+      {{- $image := dict "image" $path "image_alt" ($imageAttrs.alt | default "") "weight" $weight -}}
+      {{- with $imageAttrs.coverFrames -}}{{- $image = merge $image (dict "cover_frames" .) -}}{{- end -}}
+      {{- $images = $images | append $image -}}
     {{- end -}}
   {{- end -}}
   {{- with $images -}}
@@ -20,6 +22,7 @@
   {{- end -}}
 {{- else if and (eq .type "image") $attrs.cover -}}
   {{- $cover = dict "image" ($attrs.src | default "") "image_alt" ($attrs.alt | default "") -}}
+  {{- with $attrs.coverFrames -}}{{- $cover = merge $cover (dict "cover_frames" .) -}}{{- end -}}
 {{- else -}}
   {{- range .content -}}
     {{- if not $cover.image -}}{{- $cover = partial "news/find-cover.html" . -}}{{- end -}}

@@ -35,6 +35,8 @@
     ? h('div', { className: 'sds-editor-error' }, h('p', { role: 'alert' }, loadError), h('button', { type: 'button', onClick: loadEditor }, 'Retry'))
     : h('p', { role: 'status' }, 'Loading the News editor…');
   const resolve = (props, path) => String(window.SDSCMSMedia.resolveAsset(props.getAsset, path, props.field));
+  const frameLabels = { home: 'Home banner frame', list: 'News list frame' };
+  const centeredFrame = { position_x: 50, position_y: 50, zoom: 1 };
   const previewHTML = (value, props) => {
     const doc = api.parseDocument(value);
     if (doc) return api.renderDocument(doc, path => resolve(props, path));
@@ -43,7 +45,7 @@
     return container.innerHTML;
   };
   const Control = createClass({
-    getInitialState() { return { error: '', revision: 0, link: null, fontDraft: null, loadState }; },
+    getInitialState() { return { error: '', revision: 0, link: null, fontDraft: null, frameTarget: null, loadState }; },
     // Decap's wrapper otherwise ignores updates that only contain media results.
     shouldComponentUpdate(next, nextState) { return (nextState && nextState !== this.state) || this.props.value !== next.value || this.props.mediaPaths !== next.mediaPaths || this.props.getAsset !== next.getAsset || this.props.entry !== next.entry || this.props.hasActiveStyle !== next.hasActiveStyle; },
     componentDidMount() {
@@ -124,6 +126,18 @@
       // Decap's GitHub media responses leave privateUpload unset for public files.
       this.props.onOpenMediaLibrary({ controlID: this.mediaID, forImage: true, allowMultiple: false, value: '', field: this.props.field });
     },
+    renderCoverFrame(editor, attrs, target) {
+      const frame = attrs.coverFrames?.[target];
+      const ratio = api.coverFrameRatio(editor, target);
+      const disabled = !!this.props.isDisabled;
+      const update = value => api.setCoverFrame(editor, target, value);
+      return h('section', { className: 'sds-cover-framing', 'aria-label': frameLabels[target], style: { '--news-frame-width': `${Math.min(480, ratio * 240)}px` } },
+        h('label', null, h('input', { type: 'checkbox', checked: !!frame, disabled, onChange: event => update(event.target.checked ? centeredFrame : null) }), ' Use custom framing'),
+        frame && h(window.SDSCMSPortrait.FrameEditor, {
+          key: `${target}-${editor.state.selection.from}-${attrs.src}`, source: resolve(this.props, attrs.src), value: frame,
+          aspectRatio: ratio, disabled, onChange: update
+        }));
+    },
     render() {
       if (this.state.loadState !== 'ready') return loadStatus(this.state.loadState);
       const editor = this.editor || this.activeEditor, selected = editor?.state.selection.node;
@@ -131,6 +145,8 @@
       const attrs = selectedImage ? selected.attrs : {}, mediaSelected = selectedImage || selectedLayout;
       const layout = selectedLayout ? selected : selectedImage && editor.state.selection.$from.parent.type.name === 'imageRow' ? editor.state.selection.$from.parent : null;
       const banner = selectedLayout ? layout.attrs.cover : attrs.cover;
+      const canFrame = selectedImage && window.SDSCMSPortrait?.FrameEditor && api.canFrameCover(editor);
+      const frameTarget = this.state.frameTarget;
       const row = layout?.attrs.direction !== 'column' && layout;
       const layoutPos = layout ? selectedLayout ? editor.state.selection.from : editor.state.selection.$from.before() : null;
       const minWidth = row ? 1 : 10, maxWidth = row ? Math.max(1, 101 - row.childCount) : 100;
@@ -163,7 +179,10 @@
           selectedImage && !layout && h('label', null, 'Max px ', h('input', { type: 'number', min: 0, max: 2400, key: `max-${attrs.maxWidth}`, defaultValue: attrs.maxWidth || '', placeholder: 'Auto', 'aria-label': 'Image maximum width in pixels', onBlur: event => this.imageAttribute('maxWidth', Math.max(0, Math.min(2400, Number(event.target.value) || 0))) })),
           layout && h('label', null, `${layout.attrs.direction === 'column' ? 'Column' : 'Row'} width `, h('input', { type: 'range', min: 10, max: 100, value: layout.attrs.widthPercent || 100, 'aria-label': 'Image layout width percent', onChange: event => api.setLayoutWidth(this.editor, layoutPos, event.target.value) })),
           layout && h('label', null, h('input', { type: 'number', min: 10, max: 100, key: `layout-${layoutPos}-${layout.attrs.widthPercent}`, defaultValue: layout.attrs.widthPercent || 100, 'aria-label': 'Image layout width', onBlur: event => api.setLayoutWidth(this.editor, layoutPos, event.target.value) }), ' %'),
+          ...(!canFrame ? [] : Object.entries(frameLabels).map(([target, label]) => button(label, () => this.setState({ frameTarget: frameTarget === target ? null : target }), frameTarget === target))),
+          selectedLayout && banner && h('span', { className: 'sds-image-help' }, 'Select an individual photo in the group to adjust its framing.'),
           h('span', { className: 'sds-image-help' }, 'Drop beside a photo for a row, above/below it for a column. Drag the Images handle beside text to place all pictures with the article.')),
+        canFrame && frameTarget && this.renderCoverFrame(editor, attrs, frameTarget),
         h('div', { ref: element => { this.host = element; }, className: 'sds-editor-surface', hidden: !!this.state.error }),
         this.state.error && h('div', { className: 'sds-editor-error' }, h('p', { role: 'alert' }, this.state.error), h('textarea', { 'aria-label': 'Original article source', value: this.props.value || '', onChange: event => this.props.onChange(event.target.value) })));
     }

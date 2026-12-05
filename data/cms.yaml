@@ -886,8 +886,8 @@ collections:
   - label: Body
     name: body
     widget: news-body
-    hint: Select a photo or click the Images handle on a group to set the banner. Drop beside a photo for a row or above or below it for a column.
-      Drag the Images handle beside text to move the entire image group.
+    hint: Set a photo or group as the banner, then select a photo to adjust its Home banner and News list frames.
+      Drop beside a photo for a row or above or below it for a column. Drag the Images handle beside text to move the entire group.
 - name: software
   label: Softwares
   label_singular: Software entry
