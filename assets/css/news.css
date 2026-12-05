@@ -14,7 +14,13 @@
 .news-slide-image { position: absolute; inset: 0; display: block; }
 .news-slide-image:focus-visible { outline-offset: -4px; }
 .news-slide-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.news-slide-image > .news-cover-portrait { object-fit: contain; }
+.news-cover-frame { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.news-cover-frame > .news-cover-backdrop { display: none; }
+.news-cover-portrait > .news-cover-backdrop {
+  position: absolute; inset: -36px; display: block; width: calc(100% + 72px); height: calc(100% + 72px);
+  filter: blur(24px) brightness(.85) saturate(.8); pointer-events: none;
+}
+.news-cover-portrait > .news-cover-image { position: relative; object-fit: contain; }
 .news-cover-group { display: flex; gap: 2px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .news-cover-group-column { flex-direction: column; }
 .news-cover-group > img { flex: var(--cover-share, 1) 1 0px; min-width: 0; min-height: 0; }
@@ -35,14 +41,13 @@
 .slide-arrow { position: absolute; top: 0; bottom: 0; width: clamp(44px, 10%, 72px); display: grid; place-items: center; color: white; }
 .slide-arrow-previous { left: 0; }
 .slide-arrow-next { right: 0; }
-.slide-arrow span { font: 400 38px/1 Arial, sans-serif; text-shadow: 0 1px 5px rgb(0 0 0 / 85%); opacity: 0; transition: opacity 150ms ease-out; }
+.slide-arrow span { font: 400 38px/1 Arial, sans-serif; text-shadow: 0 1px 5px rgb(0 0 0 / 85%); opacity: .55; transition: opacity 150ms ease-out; }
 .slide-arrow:hover span, .slide-arrow:focus-visible span { opacity: 1; }
 .slide-indicators { position: absolute; inset-inline: 0; bottom: 3px; display: flex; justify-content: center; }
 .slide-indicators button { display: grid; place-items: center; width: 26px; min-width: 24px; height: 36px; }
 .slide-indicators button::after { content: ''; width: 14px; height: 3px; border-radius: 2px; background: white; box-shadow: 0 1px 3px rgb(0 0 0 / 80%); opacity: .55; }
 .slide-indicators button[aria-pressed="true"]::after { width: 20px; opacity: 1; }
 .slide-indicators button:hover::after, .slide-indicators button:focus-visible::after { opacity: 1; }
-@media (hover: none) { .slide-arrow span { opacity: .75; } }
 @media (prefers-reduced-motion: reduce) { .slide-arrow span { transition: none; } }
 .news-page { padding-top: 42px; padding-bottom: 56px; }
 .news-header { display: flex; align-items: end; justify-content: space-between; gap: 32px; border-bottom: 1px solid var(--line); padding-bottom: 28px; }

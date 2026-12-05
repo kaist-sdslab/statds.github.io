@@ -22,7 +22,14 @@
       {{- end -}}
     {{- end -}}
     {{- if $sources -}}{{- $sources = $sources | append (printf "%s %dw" $thumb.RelPermalink $thumb.Width) -}}{{- end -}}
-    <img src="{{ $thumb.RelPermalink }}"{{ if and $.hero (gt $thumb.Height $thumb.Width) }} class="news-cover-portrait"{{ end }}{{ with $sources }} srcset="{{ delimit . ", " }}" sizes="{{ $sizes }}"{{ end }} width="{{ $thumb.Width }}" height="{{ $thumb.Height }}" alt="{{ $.image_alt }}"{{ with $style }} style="{{ . | safeCSS }}"{{ end }} {{ if $.eager }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">
+    {{- $portrait := and $.hero (not $.weight) (gt $thumb.Height $thumb.Width) -}}
+    {{- if $portrait -}}
+      {{- $backdrop := partial "news/fit-image.html" (dict "image" $image "size" 96) -}}
+      <div class="news-cover-frame news-cover-portrait">
+        <img class="news-cover-backdrop" src="{{ $backdrop.RelPermalink }}" width="{{ $backdrop.Width }}" height="{{ $backdrop.Height }}" alt="" aria-hidden="true" {{ if $.eager }}loading="eager" fetchpriority="low"{{ else }}loading="lazy"{{ end }} decoding="async">
+    {{- end -}}
+    <img{{ if $portrait }} class="news-cover-image"{{ end }} src="{{ $thumb.RelPermalink }}"{{ with $sources }} srcset="{{ delimit . ", " }}" sizes="{{ $sizes }}"{{ end }} width="{{ $thumb.Width }}" height="{{ $thumb.Height }}" alt="{{ $.image_alt }}"{{ with $style }} style="{{ . | safeCSS }}"{{ end }} {{ if $.eager }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">
+    {{- if $portrait -}}</div>{{- end -}}
   {{- else -}}
     <img src="{{ . | relURL }}" alt="{{ $.image_alt }}"{{ with $style }} style="{{ . | safeCSS }}"{{ end }} {{ if $.eager }}fetchpriority="high"{{ else }}loading="lazy"{{ end }} decoding="async">
   {{- end -}}

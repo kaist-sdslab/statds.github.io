@@ -149,10 +149,14 @@
   const publishedNews = () => list(seed.news).filter(post => !post.draft).slice().sort((a, b) => text(b.date).localeCompare(text(a.date)));
   const newsCover = (post, props, hero = false) => {
     const group = post.cover_group;
-    if (!group) return image(post.image, post.image_alt, props, undefined, hero ? {
-      key: post.image,
-      onLoad: ({ currentTarget: img }) => img.classList.toggle('news-cover-portrait', img.naturalHeight > img.naturalWidth)
-    } : {});
+    if (!group) {
+      if (!hero) return image(post.image, post.image_alt, props);
+      return h('div', { className: 'news-cover-frame', key: post.image },
+        image(post.image, '', props, 'news-cover-backdrop', { 'aria-hidden': true }),
+        image(post.image, post.image_alt, props, 'news-cover-image', {
+          onLoad: ({ currentTarget: photo }) => photo.parentElement.classList.toggle('news-cover-portrait', photo.naturalHeight > photo.naturalWidth)
+        }));
+    }
     return node('div', `news-cover-group${group.direction === 'column' ? ' news-cover-group-column' : ''}`,
       ...group.images.map((photo, index) => image(photo.image, photo.image_alt, props, undefined, {
         key: index, style: { '--cover-share': photo.weight }
