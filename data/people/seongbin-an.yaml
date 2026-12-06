@@ -7,9 +7,9 @@ order: 70
 affiliation: Department of Industrial and Systems Engineering
 photo: /media/people/seongbin-an.jpeg
 photo_frame:
-  position_x: 50
-  position_y: 26
-  zoom: 2.1
+  position_x: 54
+  position_y: 50
+  zoom: 2
 research_interests:
   - Transfer Learning
   - Distribution Shift
