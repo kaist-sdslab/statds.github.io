@@ -6,7 +6,7 @@ authors:
   - Giwon Kim
   - Jeongyoun Ahn
 publication_type: conference
-year: 2028
+year: 2026
 month: 12
 venue: Proceedings of the 15th International Conference on Learning
   Representations (ICLR)
